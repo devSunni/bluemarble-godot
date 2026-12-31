@@ -114,7 +114,7 @@ func _build_tabletop_base() -> void:
 	add_child(arena_body)
 
 func _build_center_medallion() -> void:
-	# Classic Blue Marble ocean disc
+	# Classic Blue Marble ocean disc (clickable to roll dice directly!)
 	var ocean := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 3.15
@@ -125,6 +125,17 @@ func _build_center_medallion() -> void:
 	ocean.material_override = _make_mat(Color("#38bdf8"), 0.45, 0.05)
 	ocean.position = Vector3(0.0, 0.03, 0.15)
 	add_child(ocean)
+
+	var dice_tap_body := StaticBody3D.new()
+	dice_tap_body.set_meta("dice_tap", true)
+	var dt_col := CollisionShape3D.new()
+	var dt_shape := CylinderShape3D.new()
+	dt_shape.radius = 3.15
+	dt_shape.height = 0.35
+	dt_col.shape = dt_shape
+	dt_col.position = Vector3(0.0, 0.15, 0.15)
+	dice_tap_body.add_child(dt_col)
+	add_child(dice_tap_body)
 
 	# Gold compass rim ring around ocean disc
 	var rim := MeshInstance3D.new()
@@ -317,40 +328,42 @@ func _build_40_tiles() -> void:
 		root.add_child(rim)
 		tile_owner_rims[i] = rim
 
-		# Owner 3D Flagpost (positioned neatly on outer corner away from price label!)
+		# Owner 3D Flagpost (tucked neatly at outer corner, pennant pointing outward so it never covers text!)
 		var flag_root := Node3D.new()
 		flag_root.visible = false
-		var f_off := -BoardData.get_tile_inward_dir(i) * 0.72
-		var f_side := Vector3(0.38, 0.0, 0.0) if (side == 0 or side == 2) else Vector3(0.0, 0.0, 0.38)
-		flag_root.position = Vector3(f_off.x + f_side.x, 0.16, f_off.z + f_side.z)
+		var out_dir := -BoardData.get_tile_inward_dir(i)
+		var f_side := Vector3(0.42, 0.0, 0.0) if (side == 0 or side == 2) else Vector3(0.0, 0.0, 0.42)
+		flag_root.position = Vector3(out_dir.x * 0.78 + f_side.x, 0.16, out_dir.z * 0.78 + f_side.z)
 		var pole := MeshInstance3D.new()
 		var pole_m := CylinderMesh.new()
-		pole_m.top_radius = 0.025
-		pole_m.bottom_radius = 0.035
-		pole_m.height = 0.72
+		pole_m.top_radius = 0.024
+		pole_m.bottom_radius = 0.032
+		pole_m.height = 0.68
 		pole.mesh = pole_m
 		pole.material_override = _make_mat(Color("#f8fafc"), 0.25, 0.6)
-		pole.position = Vector3(0.0, 0.36, 0.0)
+		pole.position = Vector3(0.0, 0.34, 0.0)
 		flag_root.add_child(pole)
 		var pennant := MeshInstance3D.new()
 		pennant.name = "Pennant"
 		var pen_m := BoxMesh.new()
-		pen_m.size = Vector3(0.36, 0.22, 0.04)
+		pen_m.size = Vector3(0.32, 0.2, 0.04)
 		pennant.mesh = pen_m
-		pennant.position = Vector3(0.18, 0.6, 0.0)
+		pennant.position = Vector3(out_dir.x * 0.15, 0.56, out_dir.z * 0.15)
+		if side == 0 or side == 2:
+			pennant.rotation_degrees.y = 90.0
 		flag_root.add_child(pennant)
 		root.add_child(flag_root)
 		tile_flag_nodes[i] = flag_root
 
-		# Tile Name Label3D (always upright toward viewer!)
+		# Tile Name Label3D (large, ultra-crisp for phone & foldable screens!)
 		var name_lbl := Label3D.new()
 		name_lbl.text = t["short_name"]
 		name_lbl.font = font_jua
-		name_lbl.font_size = 56 if is_corner else 46
-		name_lbl.pixel_size = 0.0056
+		name_lbl.font_size = 60 if is_corner else 54
+		name_lbl.pixel_size = 0.006
 		name_lbl.modulate = Color("#0f172a")
 		name_lbl.outline_modulate = Color("#ffffff")
-		name_lbl.outline_size = 9
+		name_lbl.outline_size = 11
 		name_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		name_lbl.position = Vector3(0.0, 0.195, -0.14 if is_corner else -0.05)
 		root.add_child(name_lbl)
@@ -358,12 +371,12 @@ func _build_40_tiles() -> void:
 		# Price / Toll Label3D
 		var p_lbl := Label3D.new()
 		p_lbl.font = font_jua
-		p_lbl.font_size = 42
-		p_lbl.pixel_size = 0.0052
+		p_lbl.font_size = 46
+		p_lbl.pixel_size = 0.0056
 		p_lbl.outline_modulate = Color("#ffffff")
-		p_lbl.outline_size = 8
+		p_lbl.outline_size = 10
 		p_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		p_lbl.position = Vector3(0.0, 0.195, 0.36 if is_corner else 0.32)
+		p_lbl.position = Vector3(0.0, 0.195, 0.38 if is_corner else 0.34)
 		if t["type"] == "city" or t["type"] == "special_asset":
 			p_lbl.text = "%d만" % int(t["price"])
 			p_lbl.modulate = Color("#475569")
@@ -408,6 +421,102 @@ func _build_40_tiles() -> void:
 		ring.visible = false
 		root.add_child(ring)
 		tile_target_rings[i] = ring
+
+		# Iconic miniature 3D diorama props on signature tiles!
+		if i == 10:
+			_add_palm_tree_prop(root, Vector3(-0.58, 0.16, 0.56))
+		elif i == 30:
+			_add_rocket_prop(root, Vector3(0.58, 0.16, -0.56))
+		elif i == 39:
+			_add_namsan_tower_prop(root, Vector3(-0.62, 0.18, 0.0))
+
+func _add_palm_tree_prop(parent: Node3D, pos: Vector3) -> void:
+	var p := Node3D.new()
+	p.position = pos
+	var trunk := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.05
+	tm.bottom_radius = 0.08
+	tm.height = 0.65
+	trunk.mesh = tm
+	trunk.material_override = _make_mat(Color("#92400e"), 0.75)
+	trunk.position = Vector3(0, 0.32, 0)
+	trunk.rotation_degrees.z = -12.0
+	p.add_child(trunk)
+	var leaf_mat := _make_mat(Color("#16a34a"), 0.5)
+	for ang in [0, 90, 180, 270]:
+		var leaf := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.36, 0.05, 0.14)
+		leaf.mesh = lm
+		leaf.material_override = leaf_mat
+		var rad := deg_to_rad(float(ang))
+		leaf.position = Vector3(0.06 + cos(rad) * 0.16, 0.64, sin(rad) * 0.16)
+		leaf.rotation_degrees = Vector3(0.0, -float(ang), -18.0)
+		p.add_child(leaf)
+	parent.add_child(p)
+
+func _add_rocket_prop(parent: Node3D, pos: Vector3) -> void:
+	var r := Node3D.new()
+	r.position = pos
+	var body := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.11
+	bm.bottom_radius = 0.14
+	bm.height = 0.56
+	body.mesh = bm
+	body.material_override = _make_mat(Color("#f8fafc"), 0.25, 0.45)
+	body.position = Vector3(0, 0.32, 0)
+	r.add_child(body)
+	var nose := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.01
+	nm.bottom_radius = 0.115
+	nm.height = 0.24
+	nose.mesh = nm
+	nose.material_override = _make_mat(Color("#dc2626"), 0.3, 0.2)
+	nose.position = Vector3(0, 0.72, 0)
+	r.add_child(nose)
+	var win := MeshInstance3D.new()
+	var wm := SphereMesh.new()
+	wm.radius = 0.06
+	win.mesh = wm
+	win.material_override = _make_mat(Color("#38bdf8"), 0.15, 0.5, Color("#38bdf8"), 0.5)
+	win.position = Vector3(0, 0.4, 0.11)
+	r.add_child(win)
+	parent.add_child(r)
+
+func _add_namsan_tower_prop(parent: Node3D, pos: Vector3) -> void:
+	var t := Node3D.new()
+	t.position = pos
+	var shaft := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.045
+	sm.bottom_radius = 0.065
+	sm.height = 0.68
+	shaft.mesh = sm
+	shaft.material_override = _make_mat(Color("#f8fafc"), 0.3, 0.4)
+	shaft.position = Vector3(0, 0.34, 0)
+	t.add_child(shaft)
+	var pod := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.14
+	pm.bottom_radius = 0.11
+	pm.height = 0.16
+	pod.mesh = pm
+	pod.material_override = _make_mat(Color("#f59e0b"), 0.25, 0.65, Color("#facc15"), 0.5)
+	pod.position = Vector3(0, 0.58, 0)
+	t.add_child(pod)
+	var ant := MeshInstance3D.new()
+	var am := CylinderMesh.new()
+	am.top_radius = 0.01
+	am.bottom_radius = 0.02
+	am.height = 0.24
+	ant.mesh = am
+	ant.material_override = _make_mat(Color("#dc2626"), 0.3, 0.5)
+	ant.position = Vector3(0, 0.78, 0)
+	t.add_child(ant)
+	parent.add_child(t)
 
 func setup_pawns(players: Array) -> void:
 	for pn in pawn_nodes:
@@ -477,6 +586,33 @@ func setup_pawns(players: Array) -> void:
 		pawn_nodes.append(root)
 
 func _add_animal_features(root: Node3D, cid: String, col: Color, dark_col: Color) -> void:
+	# Cute vinyl-toy face (shiny dark eyes + rosy cheeks + cute nose facing +Z camera!)
+	var eye_mat := _make_mat(Color("#0f172a"), 0.15, 0.1)
+	var cheek_mat := _make_mat(Color("#fb7185"), 0.5)
+	var nose_mat := _make_mat(Color("#f59e0b") if cid == "leo" else Color("#1e293b"), 0.3)
+	for sx in [-0.075, 0.075]:
+		var eye := MeshInstance3D.new()
+		var em := SphereMesh.new()
+		em.radius = 0.032
+		eye.mesh = em
+		eye.material_override = eye_mat
+		eye.position = Vector3(sx, 0.75, 0.185)
+		root.add_child(eye)
+		var cheek := MeshInstance3D.new()
+		var chm := SphereMesh.new()
+		chm.radius = 0.028
+		cheek.mesh = chm
+		cheek.material_override = cheek_mat
+		cheek.position = Vector3(sx * 1.45, 0.69, 0.165)
+		root.add_child(cheek)
+	var nose := MeshInstance3D.new()
+	var nm := SphereMesh.new()
+	nm.radius = 0.026
+	nose.mesh = nm
+	nose.material_override = nose_mat
+	nose.position = Vector3(0.0, 0.71, 0.205)
+	root.add_child(nose)
+
 	var ear_mat := _make_mat(Color("#1e293b") if cid == "popo" else dark_col, 0.38, 0.05)
 	if cid == "ruby":
 		# Tall bunny ears

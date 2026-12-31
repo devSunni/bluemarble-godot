@@ -14,6 +14,8 @@ var game_session_id := 0
 var _in_lobby := true
 var _cam_label := "3D"
 var _lobby_orbit := 0.0
+var _touch_down_pos := Vector2.ZERO
+var _touch_active := false
 
 func _ready() -> void:
 	_setup_lighting_and_sky()
@@ -89,15 +91,37 @@ func _process(delta: float) -> void:
 		camera_rig._target_pos = Vector3(sin(_lobby_orbit) * 14.5, 13.8, cos(_lobby_orbit) * 14.5)
 		camera_rig._target_look = Vector3.ZERO
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if hud != null and hud.modal_kind == "info":
+			hud.close_modal(null)
+		elif not _in_lobby and not busy:
+			_on_return_lobby()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _in_lobby or not hud.modal_kind.is_empty():
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			var tile_idx := camera_rig.raycast_tile(mb.position)
-			if tile_idx >= 0:
-				_on_board_tile_clicked(tile_idx)
+			_handle_3d_tap(mb.position)
+	elif event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.index == 0:
+			if st.pressed:
+				_touch_down_pos = st.position
+				_touch_active = true
+			elif _touch_active:
+				_touch_active = false
+				if st.position.distance_to(_touch_down_pos) < 18.0:
+					_handle_3d_tap(st.position)
+
+func _handle_3d_tap(screen_pos: Vector2) -> void:
+	var hit := camera_rig.raycast_hit(screen_pos)
+	if hit.has("tile"):
+		_on_board_tile_clicked(int(hit["tile"]))
+	elif hit.has("dice"):
+		_on_human_roll()
 
 func _is_stale(sid: int) -> bool:
 	return sid != game_session_id or _in_lobby
