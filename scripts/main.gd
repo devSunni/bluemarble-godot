@@ -12,8 +12,7 @@ var busy := false
 var speed_mult := 1.0
 var game_session_id := 0
 var _in_lobby := true
-var _cam_label := "3D"
-var _lobby_orbit := 0.0
+var _cam_label := "고정"
 var _touch_down_pos := Vector2.ZERO
 var _touch_active := false
 
@@ -88,11 +87,9 @@ func _setup_lighting_and_sky() -> void:
 	fill.rotation_degrees = Vector3(-30.0, -140.0, 0.0)
 	add_child(fill)
 
-func _process(delta: float) -> void:
-	if _in_lobby and camera_rig != null:
-		_lobby_orbit += delta * 0.16
-		camera_rig._target_pos = Vector3(sin(_lobby_orbit) * 14.5, 13.8, cos(_lobby_orbit) * 14.5)
-		camera_rig._target_look = Vector3.ZERO
+func _process(_delta: float) -> void:
+	# Keep lobby 3D board completely still (zero spinning motion sickness)
+	pass
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

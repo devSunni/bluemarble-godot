@@ -29,15 +29,14 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	if _space_select_active:
-		var s := 1.0 + 0.12 * sin(_pulse_time * 6.0)
+		var s := 1.0 + 0.08 * sin(_pulse_time * 3.0)
 		for i in range(40):
 			if i != 30 and tile_target_rings[i].visible:
 				tile_target_rings[i].scale = Vector3(s, 1.0, s)
-	# Active crown gentle bob & spin
+	# Calm, subtle active crown bob (no dizzy fast spinning)
 	for crown in pawn_crowns:
 		if crown.visible:
-			crown.rotation.y += delta * 2.2
-			crown.position.y = 1.28 + 0.07 * sin(_pulse_time * 4.2)
+			crown.position.y = 1.28 + 0.03 * sin(_pulse_time * 2.2)
 
 func _make_mat(col: Color, roughness: float = 0.45, metallic: float = 0.05, emission: Color = Color.BLACK, emission_energy: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

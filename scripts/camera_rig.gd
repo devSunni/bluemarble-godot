@@ -1,23 +1,24 @@
 class_name CameraRig
 extends Node3D
 
-enum CamMode { DYNAMIC_3D, TOP_DOWN }
+# 100% motion-sickness-free tabletop camera modes:
+# STEADY_3D: gentle elevated tabletop angle, completely fixed during dice & pawn movement
+# TOP_DOWN: classic flat overhead board view, zero perspective tilt
+enum CamMode { STEADY_3D, TOP_DOWN }
 
 var camera: Camera3D = null
-var cam_mode: CamMode = CamMode.DYNAMIC_3D
+var cam_mode: CamMode = CamMode.STEADY_3D
 
-var _target_pos := Vector3(1.1, 16.4, 13.4)
-var _target_look := Vector3(1.1, 0.0, 1.15)
-var _current_look := Vector3(1.1, 0.0, 1.15)
+var _target_pos := Vector3(1.15, 17.6, 11.4)
+var _target_look := Vector3(1.15, 0.0, 0.95)
+var _current_look := Vector3(1.15, 0.0, 0.95)
 var _zoom_offset := 0.0
-var _yaw_offset := 0.0
-var _dragging := false
 var _touches: Dictionary = {}
 var _prev_pinch_dist := 0.0
 
 func _ready() -> void:
 	camera = Camera3D.new()
-	camera.fov = 44.0
+	camera.fov = 40.0
 	camera.near = 0.2
 	camera.far = 140.0
 	add_child(camera)
@@ -42,69 +43,59 @@ func _process(delta: float) -> void:
 	if camera == null:
 		return
 	var desired := _compute_desired_position()
-	camera.position = camera.position.lerp(desired, clampf(delta * 5.4, 0.0, 1.0))
-	_current_look = _current_look.lerp(_target_look, clampf(delta * 6.0, 0.0, 1.0))
+	# Gentle, critically damped transition ONLY when user switches mode or pinches zoom
+	camera.position = camera.position.lerp(desired, clampf(delta * 4.5, 0.0, 1.0))
+	_current_look = _current_look.lerp(_target_look, clampf(delta * 4.5, 0.0, 1.0))
 	camera.look_at(_current_look, Vector3.UP)
 
 func _compute_desired_position() -> Vector3:
 	var aspect := _get_aspect()
-	# Automatically pull camera back smoothly on portrait phones & foldable cover screens so all 40 tiles fit!
 	var portrait_scale := 1.0
 	if aspect < 1.08:
-		portrait_scale = clampf(1.18 / maxf(0.42, aspect), 1.0, 2.35)
+		portrait_scale = clampf(1.22 / maxf(0.42, aspect), 1.0, 2.45)
 
 	if cam_mode == CamMode.TOP_DOWN:
 		var top_x := 0.0 if is_portrait() else 1.25
-		return Vector3(top_x, (19.6 * portrait_scale) + _zoom_offset, 2.1 * portrait_scale)
+		return Vector3(top_x, (21.2 * portrait_scale) + _zoom_offset, 1.15 * portrait_scale)
 
 	var rel := _target_pos - _target_look
-	rel = rel.rotated(Vector3.UP, _yaw_offset)
-	var dist := maxf(8.5, rel.length() * portrait_scale + _zoom_offset)
+	var dist := maxf(10.5, rel.length() * portrait_scale + _zoom_offset)
 	return _target_look + rel.normalized() * dist
 
 func focus_overview() -> void:
 	if is_portrait():
-		_target_pos = Vector3(0.0, 16.0, 11.4)
-		_target_look = Vector3(0.0, 0.0, 0.45)
+		_target_pos = Vector3(0.0, 17.8, 9.6)
+		_target_look = Vector3(0.0, 0.0, 0.35)
 	else:
-		_target_pos = Vector3(1.15, 16.4, 13.4)
+		_target_pos = Vector3(1.15, 19.6, 12.2)
 		_target_look = Vector3(1.15, 0.0, 1.15)
 
+# Intentionally no-ops to prevent motion sickness during dice rolls and pawn hops
 func focus_dice() -> void:
-	if cam_mode == CamMode.TOP_DOWN:
-		return
-	_target_pos = Vector3(0.0, 10.6, 8.6)
-	_target_look = Vector3(0.0, 0.2, 0.25)
+	pass
 
-func focus_tile(tile_pos: Vector3) -> void:
-	if cam_mode == CamMode.TOP_DOWN:
-		return
-	var blended := tile_pos * 0.42
-	_target_look = Vector3(blended.x, 0.2, blended.z)
-	_target_pos = Vector3(blended.x * 0.72, 11.4, blended.z * 0.72 + 9.2)
+func focus_tile(_tile_pos: Vector3) -> void:
+	pass
 
 func toggle_mode() -> String:
-	if cam_mode == CamMode.DYNAMIC_3D:
+	_zoom_offset = 0.0
+	if cam_mode == CamMode.STEADY_3D:
 		cam_mode = CamMode.TOP_DOWN
-		_yaw_offset = 0.0
-		return "2.5D"
-	else:
-		cam_mode = CamMode.DYNAMIC_3D
 		focus_overview()
-		return "3D"
+		return "탑뷰"
+	else:
+		cam_mode = CamMode.STEADY_3D
+		focus_overview()
+		return "고정"
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Allow ONLY deliberate zoom (mouse wheel or two-finger pinch); disable accidental yaw spinning!
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_zoom_offset = clampf(_zoom_offset - 0.9, -4.5, 6.0)
+			_zoom_offset = clampf(_zoom_offset - 0.8, -4.0, 5.0)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_zoom_offset = clampf(_zoom_offset + 0.9, -4.5, 6.0)
-		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			_dragging = mb.pressed
-	elif event is InputEventMouseMotion and _dragging and cam_mode == CamMode.DYNAMIC_3D:
-		var mm := event as InputEventMouseMotion
-		_yaw_offset = clampf(_yaw_offset - mm.relative.x * 0.006, -0.75, 0.75)
+			_zoom_offset = clampf(_zoom_offset + 0.8, -4.0, 5.0)
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
@@ -119,10 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var pts := _touches.values()
 			var d := (pts[0] as Vector2).distance_to(pts[1] as Vector2)
 			if _prev_pinch_dist > 0.0:
-				_zoom_offset = clampf(_zoom_offset - (d - _prev_pinch_dist) * 0.025, -4.5, 6.0)
+				_zoom_offset = clampf(_zoom_offset - (d - _prev_pinch_dist) * 0.02, -4.0, 5.0)
 			_prev_pinch_dist = d
-		elif _touches.size() == 1 and cam_mode == CamMode.DYNAMIC_3D:
-			_yaw_offset = clampf(_yaw_offset - sd.relative.x * 0.004, -0.75, 0.75)
 
 func raycast_hit(screen_pos: Vector2) -> Dictionary:
 	if camera == null:

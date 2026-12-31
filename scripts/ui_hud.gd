@@ -498,7 +498,7 @@ func _build_game_hud() -> void:
 	top_h.add_child(sp2)
 
 	_cam_btn = Button.new()
-	_cam_btn.text = "3D"
+	_cam_btn.text = "고정"
 	_style_pill_ghost(_cam_btn, 13, 10, 6)
 	_cam_btn.pressed.connect(func(): camera_toggle_requested.emit())
 	top_h.add_child(_cam_btn)
@@ -591,7 +591,7 @@ func _build_game_hud() -> void:
 	_log_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lv.add_child(_log_label)
 	_tip_label = Label.new()
-	_tip_label.text = "보드 칸·주사위 터치 가능 · 두 손가락 확대 / 드래그 시점 회전"
+	_tip_label.text = "보드 칸·주사위 터치 가능 · 두 손가락 확대/축소 · 상단 버튼으로 탑뷰 전환"
 	_tip_label.add_theme_font_size_override("font_size", 12)
 	_tip_label.add_theme_color_override("font_color", COL_INK_MUTED)
 	lv.add_child(_tip_label)
