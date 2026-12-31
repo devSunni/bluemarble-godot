@@ -2,7 +2,17 @@ class_name Board3D
 extends Node3D
 
 var font_jua: Font = null
+var _scn_villa: PackedScene = null
+var _scn_tower: PackedScene = null
+var _scn_hotel: PackedScene = null
+var _scn_pawn: PackedScene = null
+var _scn_palm: PackedScene = null
+var _scn_rocket: PackedScene = null
+var _scn_namsan: PackedScene = null
+var _scn_key_card: PackedScene = null
+
 var tile_nodes: Array[Node3D] = []
+var tile_owner_badges: Array[Node3D] = []
 var tile_price_labels: Array[Label3D] = []
 var tile_owner_rims: Array[MeshInstance3D] = []
 var tile_flag_nodes: Array[Node3D] = []
@@ -22,9 +32,28 @@ var _space_select_active := false
 func _ready() -> void:
 	if ResourceLoader.exists("res://assets/fonts/Jua-Regular.ttf"):
 		font_jua = load("res://assets/fonts/Jua-Regular.ttf")
+	_scn_villa = _load_scene("res://assets/models/building_villa.glb")
+	_scn_tower = _load_scene("res://assets/models/building_tower.glb")
+	_scn_hotel = _load_scene("res://assets/models/building_hotel.glb")
+	_scn_pawn = _load_scene("res://assets/models/pawn_base.glb")
+	_scn_palm = _load_scene("res://assets/models/prop_palm.glb")
+	_scn_rocket = _load_scene("res://assets/models/prop_rocket.glb")
+	_scn_namsan = _load_scene("res://assets/models/prop_namsan.glb")
+	_scn_key_card = _load_scene("res://assets/models/key_card.glb")
+
 	_build_tabletop_base()
 	_build_center_medallion()
 	_build_40_tiles()
+
+func _load_scene(path: String) -> PackedScene:
+	if ResourceLoader.exists(path):
+		return load(path) as PackedScene
+	return null
+
+func _load_tex(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return null
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
@@ -33,10 +62,10 @@ func _process(delta: float) -> void:
 		for i in range(40):
 			if i != 30 and tile_target_rings[i].visible:
 				tile_target_rings[i].scale = Vector3(s, 1.0, s)
-	# Calm, subtle active crown bob (no dizzy fast spinning)
+	# Calm, subtle active crown bob (zero dizzy spinning)
 	for crown in pawn_crowns:
 		if crown.visible:
-			crown.position.y = 1.28 + 0.03 * sin(_pulse_time * 2.2)
+			crown.position.y = 1.24 + 0.03 * sin(_pulse_time * 2.2)
 
 func _make_mat(col: Color, roughness: float = 0.45, metallic: float = 0.05, emission: Color = Color.BLACK, emission_energy: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -50,58 +79,99 @@ func _make_mat(col: Color, roughness: float = 0.45, metallic: float = 0.05, emis
 	return m
 
 func _build_tabletop_base() -> void:
-	# Calm Nordic slate-sage studio desk surface (rich figure-ground contrast, zero glare!)
+	# Tactile Nordic slate-linen studio desk mat with woven PBR normal map!
 	var floor_mi := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(95.0, 95.0)
+	floor_mesh.size = Vector2(96.0, 96.0)
 	floor_mi.mesh = floor_mesh
-	floor_mi.material_override = _make_mat(Color("#324047"), 0.95, 0.0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_texture = _load_tex("res://assets/textures/desk_felt_albedo.png")
+	fmat.normal_enabled = true
+	fmat.normal_texture = _load_tex("res://assets/textures/desk_felt_normal.png")
+	fmat.normal_scale = 0.55
+	fmat.roughness = 0.90
+	fmat.metallic = 0.0
+	fmat.uv1_scale = Vector3(14.0, 14.0, 1.0)
+	floor_mi.material_override = fmat
 	floor_mi.position = Vector3(0.0, -0.58, 0.0)
 	add_child(floor_mi)
 
-	# Scandinavian rich walnut wooden board frame
+	# Handcrafted oiled walnut wooden board tray with full PBR albedo + normal + roughness!
+	var wood_mat := StandardMaterial3D.new()
+	wood_mat.albedo_texture = _load_tex("res://assets/textures/wood_walnut_albedo.png")
+	wood_mat.normal_enabled = true
+	wood_mat.normal_texture = _load_tex("res://assets/textures/wood_walnut_normal.png")
+	wood_mat.normal_scale = 0.72
+	wood_mat.roughness_texture = _load_tex("res://assets/textures/wood_walnut_roughness.png")
+	wood_mat.roughness = 0.65
+	wood_mat.metallic = 0.04
+	wood_mat.uv1_triplanar = true
+	wood_mat.uv1_scale = Vector3(0.24, 0.24, 0.24)
+
 	var wood_mi := MeshInstance3D.new()
 	var wood_box := BoxMesh.new()
-	wood_box.size = Vector3(14.75, 0.56, 14.75)
+	wood_box.size = Vector3(14.88, 0.58, 14.88)
 	wood_mi.mesh = wood_box
-	wood_mi.material_override = _make_mat(Color("#6e4e35"), 0.62, 0.02)
-	wood_mi.position = Vector3(0.0, -0.33, 0.0)
+	wood_mi.material_override = wood_mat
+	wood_mi.position = Vector3(0.0, -0.34, 0.0)
 	add_child(wood_mi)
 
-	# Warm matte stone-sand inner inlay
+	# Subtle chamfered top bevel lip + brushed brass inlay rails around the wooden tray
+	var brass_mat := _make_mat(Color("#c9a350"), 0.28, 0.80)
+	var rail_len := 14.42
+	var rail_off := 7.18
+	for spec in [
+		[Vector3(0, -0.04, -rail_off), Vector3(rail_len, 0.035, 0.055)],
+		[Vector3(0, -0.04, rail_off), Vector3(rail_len, 0.035, 0.055)],
+		[Vector3(-rail_off, -0.04, 0), Vector3(0.055, 0.035, rail_len)],
+		[Vector3(rail_off, -0.04, 0), Vector3(0.055, 0.035, rail_len)],
+	]:
+		var rail := MeshInstance3D.new()
+		var rb := BoxMesh.new()
+		rb.size = spec[1]
+		rail.mesh = rb
+		rail.material_override = brass_mat
+		rail.position = spec[0]
+		add_child(rail)
+
+	# Warm stone-linen inner recessed inlay bed
 	var cream_mi := MeshInstance3D.new()
 	var cream_box := BoxMesh.new()
-	cream_box.size = Vector3(13.98, 0.14, 13.98)
+	cream_box.size = Vector3(14.04, 0.14, 14.04)
 	cream_mi.mesh = cream_box
-	cream_mi.material_override = _make_mat(Color("#dfd7c8"), 0.78, 0.0)
+	cream_mi.material_override = _make_mat(Color("#d8d1c4"), 0.82, 0.0)
 	cream_mi.position = Vector3(0.0, -0.08, 0.0)
 	add_child(cream_mi)
 
-	# Center calm matte celadon-linen dice arena
+	# Center 2K Deluxe Illustrated World-Map Board Surface!
 	var center_mi := MeshInstance3D.new()
-	var center_box := BoxMesh.new()
-	center_box.size = Vector3(10.18, 0.08, 10.18)
-	center_mi.mesh = center_box
-	center_mi.material_override = _make_mat(Color("#bccbc3"), 0.88, 0.0)
-	center_mi.position = Vector3(0.0, -0.01, 0.0)
+	var center_plane := PlaneMesh.new()
+	center_plane.size = Vector2(10.18, 10.18)
+	center_mi.mesh = center_plane
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_texture = _load_tex("res://assets/textures/center_board_art.png")
+	cmat.roughness = 0.72
+	cmat.metallic = 0.02
+	cmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	center_mi.material_override = cmat
+	center_mi.position = Vector3(0.0, 0.035, 0.0)
 	add_child(center_mi)
 
-	# Static physics floor for the 3D dice!
+	# Static physics floor + 4 invisible dice arena containment walls
 	var arena_body := StaticBody3D.new()
 	arena_body.name = "DiceArenaFloor"
 	var floor_col := CollisionShape3D.new()
 	var floor_shape := BoxShape3D.new()
 	floor_shape.size = Vector3(10.4, 0.4, 10.4)
 	floor_col.shape = floor_shape
-	floor_col.position = Vector3(0.0, -0.17, 0.0)
+	floor_col.position = Vector3(0.0, -0.165, 0.0)
 	arena_body.add_child(floor_col)
 
-	# 4 invisible containment walls around the center dice arena so physical dice stay neatly inside
 	var wall_positions := [
-		[Vector3(0, 2.0, -4.6), Vector3(9.4, 4.4, 0.4)],
-		[Vector3(0, 2.0, 4.6), Vector3(9.4, 4.4, 0.4)],
-		[Vector3(-4.6, 2.0, 0), Vector3(0.4, 4.4, 9.4)],
-		[Vector3(4.6, 2.0, 0), Vector3(0.4, 4.4, 9.4)],
+		[Vector3(0, 2.0, -4.5), Vector3(9.2, 4.4, 0.4)],
+		[Vector3(0, 2.0, 4.5), Vector3(9.2, 4.4, 0.4)],
+		[Vector3(-4.5, 2.0, 0), Vector3(0.4, 4.4, 9.2)],
+		[Vector3(4.5, 2.0, 0), Vector3(0.4, 4.4, 9.2)],
 	]
 	for w in wall_positions:
 		var wc := CollisionShape3D.new()
@@ -113,132 +183,91 @@ func _build_tabletop_base() -> void:
 	add_child(arena_body)
 
 func _build_center_medallion() -> void:
-	# Classic Blue Marble ocean disc (clickable to roll dice directly!)
-	var ocean := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 3.15
-	cyl.bottom_radius = 3.22
-	cyl.height = 0.05
-	cyl.radial_segments = 48
-	ocean.mesh = cyl
-	ocean.material_override = _make_mat(Color("#4b87a6"), 0.66, 0.02)
-	ocean.position = Vector3(0.0, 0.03, 0.15)
-	add_child(ocean)
-
+	# Clickable dice-tap collider right over the illustrated globe!
 	var dice_tap_body := StaticBody3D.new()
 	dice_tap_body.set_meta("dice_tap", true)
 	var dt_col := CollisionShape3D.new()
 	var dt_shape := CylinderShape3D.new()
-	dt_shape.radius = 3.15
+	dt_shape.radius = 3.05
 	dt_shape.height = 0.35
 	dt_col.shape = dt_shape
-	dt_col.position = Vector3(0.0, 0.15, 0.15)
+	dt_col.position = Vector3(0.0, 0.16, 0.29)
 	dice_tap_body.add_child(dt_col)
 	add_child(dice_tap_body)
 
-	# Brushed matte brass compass rim ring around ocean disc
+	# Tactile 3D sculpted brushed-brass compass bezel rim around the illustrated ocean medallion!
 	var rim := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 3.14
-	torus.outer_radius = 3.26
-	torus.rings = 48
+	torus.inner_radius = 2.99
+	torus.outer_radius = 3.11
+	torus.rings = 64
+	torus.ring_segments = 16
 	rim.mesh = torus
-	rim.material_override = _make_mat(Color("#b89448"), 0.48, 0.28)
-	rim.position = Vector3(0.0, 0.05, 0.15)
+	rim.material_override = _make_mat(Color("#cfa952"), 0.26, 0.84)
+	rim.position = Vector3(0.0, 0.048, 0.29)
 	add_child(rim)
 
-	# Stylized muted botanical sage continents
-	var cont_specs := [
-		[Vector3(-1.3, 0.06, -0.45), Vector3(1.5, 0.05, 1.15)],
-		[Vector3(1.15, 0.06, -0.75), Vector3(1.75, 0.05, 1.25)],
-		[Vector3(-0.75, 0.06, 1.15), Vector3(0.95, 0.05, 1.1)],
-		[Vector3(1.35, 0.06, 1.05), Vector3(1.05, 0.05, 0.8)],
-	]
-	var cont_mat := _make_mat(Color("#57946f"), 0.72, 0.0)
-	for cs in cont_specs:
-		var cm := MeshInstance3D.new()
-		var cb := CylinderMesh.new()
-		cb.top_radius = cs[1].x * 0.48
-		cb.bottom_radius = cs[1].x * 0.52
-		cb.height = cs[1].y
-		cm.mesh = cb
-		cm.scale = Vector3(1.0, 1.0, cs[1].z / cs[1].x)
-		cm.material_override = cont_mat
-		cm.position = cs[0]
-		add_child(cm)
-
-	# Center classic emblem label
-	var title_lbl := Label3D.new()
-	title_lbl.text = "부루마불"
-	title_lbl.font = font_jua
-	title_lbl.font_size = 104
-	title_lbl.pixel_size = 0.0086
-	title_lbl.modulate = Color("#28594d")
-	title_lbl.outline_modulate = Color("#f8f6f0")
-	title_lbl.outline_size = 12
-	title_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	title_lbl.position = Vector3(0.0, 0.11, -3.55)
-	add_child(title_lbl)
-
-	# 3D Welfare Treasury Tray (soft blush-linen card)
+	# 3D Welfare Treasury Tray (aligned cleanly with engraved box on center_board_art.png!)
 	var w_root := Node3D.new()
-	w_root.position = Vector3(-3.05, 0.04, -3.15)
+	w_root.position = Vector3(-3.15, 0.04, -3.35)
 	add_child(w_root)
-	var w_pad := MeshInstance3D.new()
-	var w_box := BoxMesh.new()
-	w_box.size = Vector3(2.35, 0.1, 1.45)
-	w_pad.mesh = w_box
-	w_pad.material_override = _make_mat(Color("#ebd2dd"), 0.74, 0.0)
-	w_root.add_child(w_pad)
 	welfare_coins_root = Node3D.new()
-	welfare_coins_root.position = Vector3(-0.72, 0.07, 0.0)
+	welfare_coins_root.position = Vector3(-0.82, 0.01, 0.0)
 	w_root.add_child(welfare_coins_root)
 	welfare_label_3d = Label3D.new()
 	welfare_label_3d.text = "사회복지기금\n0만"
 	welfare_label_3d.font = font_jua
-	welfare_label_3d.font_size = 54
-	welfare_label_3d.pixel_size = 0.0058
-	welfare_label_3d.modulate = Color("#8f3a5e")
-	welfare_label_3d.outline_modulate = Color("#faf7f2")
+	welfare_label_3d.font_size = 52
+	welfare_label_3d.pixel_size = 0.0054
+	welfare_label_3d.modulate = Color("#7d2e50")
+	welfare_label_3d.outline_modulate = Color("#faf6f2")
 	welfare_label_3d.outline_size = 8
 	welfare_label_3d.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	welfare_label_3d.position = Vector3(0.28, 0.07, 0.0)
+	welfare_label_3d.position = Vector3(0.32, 0.02, 0.0)
 	w_root.add_child(welfare_label_3d)
 
-	# 3D Stacked Matte Champagne-Gold Golden Key Deck
+	# 3D Stacked Beveled Golden Key Deck (using key_card.glb!)
 	key_deck_root = Node3D.new()
-	key_deck_root.position = Vector3(3.05, 0.04, -3.15)
+	key_deck_root.position = Vector3(3.15, 0.04, -3.35)
 	add_child(key_deck_root)
 	for k in range(6):
-		var card := MeshInstance3D.new()
-		var cb := BoxMesh.new()
-		cb.size = Vector3(2.05, 0.055, 1.32)
-		card.mesh = cb
-		card.material_override = _make_mat(Color("#deb856") if k == 5 else Color("#c2993c"), 0.54, 0.18)
-		card.position = Vector3(0.0, 0.03 + k * 0.06, 0.0)
-		card.rotation_degrees.y = (k - 2.5) * 1.4
-		key_deck_root.add_child(card)
+		var card_node: Node3D
+		if _scn_key_card != null:
+			card_node = _scn_key_card.instantiate()
+		else:
+			var card := MeshInstance3D.new()
+			var cb := BoxMesh.new()
+			cb.size = Vector3(2.02, 0.055, 1.28)
+			card.mesh = cb
+			card.material_override = _make_mat(Color("#deb856"), 0.38, 0.35)
+			card_node = card
+		card_node.position = Vector3(0.0, 0.035 + k * 0.06, 0.0)
+		card_node.rotation_degrees.y = (k - 2.5) * 1.15
+		key_deck_root.add_child(card_node)
 	var key_lbl := Label3D.new()
 	key_lbl.text = "황금열쇠"
 	key_lbl.font = font_jua
-	key_lbl.font_size = 62
-	key_lbl.pixel_size = 0.0062
-	key_lbl.modulate = Color("#6b4c14")
-	key_lbl.outline_modulate = Color("#faf4df")
+	key_lbl.font_size = 60
+	key_lbl.pixel_size = 0.006
+	key_lbl.modulate = Color("#5c3e0e")
+	key_lbl.outline_modulate = Color("#fbf2d6")
 	key_lbl.outline_size = 8
 	key_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	key_lbl.position = Vector3(0.0, 0.37, 0.0)
+	key_lbl.position = Vector3(0.0, 0.385, 0.0)
 	key_deck_root.add_child(key_lbl)
 
 func _build_40_tiles() -> void:
 	var tiles := BoardData.get_tiles()
 	tile_nodes.resize(40)
+	tile_owner_badges.resize(40)
 	tile_price_labels.resize(40)
 	tile_owner_rims.resize(40)
 	tile_flag_nodes.resize(40)
 	tile_building_roots.resize(40)
 	tile_building_levels.resize(40)
 	tile_target_rings.resize(40)
+
+	var slab_edge_mat := _make_mat(Color("#e0d8c8"), 0.68, 0.02)
 
 	for i in range(40):
 		var t: Dictionary = tiles[i]
@@ -251,35 +280,38 @@ func _build_40_tiles() -> void:
 
 		var is_corner: bool = t["corner"]
 		var side: int = int(t["side"])
-		var w := BoardData.CORNER_SIZE - 0.06
-		var d := BoardData.CORNER_SIZE - 0.06
+		var w := BoardData.CORNER_SIZE - 0.05
+		var d := BoardData.CORNER_SIZE - 0.05
 		if not is_corner:
 			if side == 0 or side == 2:
-				w = BoardData.EDGE_STEP - 0.05
-				d = BoardData.CORNER_SIZE - 0.06
+				w = BoardData.EDGE_STEP - 0.04
+				d = BoardData.CORNER_SIZE - 0.05
 			else:
-				w = BoardData.CORNER_SIZE - 0.06
-				d = BoardData.EDGE_STEP - 0.05
+				w = BoardData.CORNER_SIZE - 0.05
+				d = BoardData.EDGE_STEP - 0.04
 
-		# Calm ceramic-ivory & soft pastel tile colors (calibrated for zero glare)
-		var base_col := Color("#f0ebe1")
-		match t["type"]:
-			"start": base_col = Color("#c9e4d5")
-			"island": base_col = Color("#edd1b5")
-			"welfare_receive": base_col = Color("#e9cddb")
-			"space": base_col = Color("#cadbec")
-			"key": base_col = Color("#eedca8")
-			"welfare_pay": base_col = Color("#edd4e1")
-			"special_asset": base_col = Color("#ebd4a0") if t["is_flagship"] else Color("#c8e2ea")
-
-		# Tactile matte ceramic 3D tile slab
+		# Physical ceramic-wood 3D tile slab base
 		var slab := MeshInstance3D.new()
 		var slab_mesh := BoxMesh.new()
 		slab_mesh.size = Vector3(w, 0.16, d)
 		slab.mesh = slab_mesh
-		slab.material_override = _make_mat(base_col, 0.72, 0.0)
+		slab.material_override = slab_edge_mat
 		slab.position = Vector3(0.0, 0.08, 0.0)
 		root.add_child(slab)
+
+		# High-resolution printed top tile graphic (flags, icons, ribbon, typography!)
+		var top_face := MeshInstance3D.new()
+		var top_plane := PlaneMesh.new()
+		top_plane.size = Vector2(w - 0.01, d - 0.01)
+		top_face.mesh = top_plane
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_texture = _load_tex("res://assets/textures/tiles/tile_%02d.png" % i)
+		tmat.roughness = 0.64
+		tmat.metallic = 0.02
+		tmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		top_face.material_override = tmat
+		top_face.position = Vector3(0.0, 0.163, 0.0)
+		root.add_child(top_face)
 
 		# Clickable 3D Raycast Collider
 		var sb := StaticBody3D.new()
@@ -292,230 +324,120 @@ func _build_40_tiles() -> void:
 		sb.add_child(cs)
 		root.add_child(sb)
 
-		# Color Group Ribbon along the inward edge (like physical Blue Marble!)
-		var ribbon_col := Color.TRANSPARENT
-		if t["type"] == "city":
-			ribbon_col = BoardData.COLOR_GROUPS[t["group"]]["color"]
-		elif t["type"] == "special_asset":
-			ribbon_col = Color("#c8544b") if t["is_flagship"] else Color("#408aa8")
-		elif t["type"] == "key":
-			ribbon_col = Color("#c49a38")
-		elif t["type"] == "welfare_pay":
-			ribbon_col = Color("#c4608a")
-
-		if ribbon_col.a > 0.0:
-			var rib := MeshInstance3D.new()
-			var rbox := BoxMesh.new()
-			var r_thick := 0.34
-			if side == 0 or side == 2:
-				rbox.size = Vector3(w - 0.02, 0.04, r_thick)
-				rib.position = Vector3(0.0, 0.175, (-d * 0.5 + r_thick * 0.5) if side == 0 else (d * 0.5 - r_thick * 0.5))
-			else:
-				rbox.size = Vector3(r_thick, 0.04, d - 0.02)
-				rib.position = Vector3((w * 0.5 - r_thick * 0.5) if side == 1 else (-w * 0.5 + r_thick * 0.5), 0.175, 0.0)
-			rib.mesh = rbox
-			rib.material_override = _make_mat(ribbon_col, 0.35, 0.06)
-			root.add_child(rib)
-
-		# Glowing Owner Frame Pedestal (wraps cleanly around tile base with zero Z-fighting!)
+		# Ownership pedestal frame around tile base (shows cleanly when owned!)
 		var rim := MeshInstance3D.new()
 		var rim_box := BoxMesh.new()
-		rim_box.size = Vector3(w + 0.08, 0.11, d + 0.08)
+		rim_box.size = Vector3(w + 0.07, 0.12, d + 0.07)
 		rim.mesh = rim_box
-		rim.position = Vector3(0.0, 0.055, 0.0)
+		rim.position = Vector3(0.0, 0.06, 0.0)
 		rim.visible = false
 		root.add_child(rim)
 		tile_owner_rims[i] = rim
 
-		# Owner 3D Flagpost (tucked neatly at outer corner, pennant pointing outward so it never covers text!)
+		# Owner 3D miniature brass flagpole at outer corner
 		var flag_root := Node3D.new()
 		flag_root.visible = false
 		var out_dir := -BoardData.get_tile_inward_dir(i)
 		var f_side := Vector3(0.42, 0.0, 0.0) if (side == 0 or side == 2) else Vector3(0.0, 0.0, 0.42)
-		flag_root.position = Vector3(out_dir.x * 0.78 + f_side.x, 0.16, out_dir.z * 0.78 + f_side.z)
+		flag_root.position = Vector3(out_dir.x * 0.77 + f_side.x, 0.16, out_dir.z * 0.77 + f_side.z)
 		var pole := MeshInstance3D.new()
 		var pole_m := CylinderMesh.new()
-		pole_m.top_radius = 0.024
-		pole_m.bottom_radius = 0.032
-		pole_m.height = 0.68
+		pole_m.top_radius = 0.022
+		pole_m.bottom_radius = 0.03
+		pole_m.height = 0.66
 		pole.mesh = pole_m
-		pole.material_override = _make_mat(Color("#f8fafc"), 0.25, 0.6)
-		pole.position = Vector3(0.0, 0.34, 0.0)
+		pole.material_override = _make_mat(Color("#d8b664"), 0.25, 0.82)
+		pole.position = Vector3(0.0, 0.33, 0.0)
 		flag_root.add_child(pole)
 		var pennant := MeshInstance3D.new()
 		pennant.name = "Pennant"
 		var pen_m := BoxMesh.new()
-		pen_m.size = Vector3(0.32, 0.2, 0.04)
+		pen_m.size = Vector3(0.30, 0.18, 0.035)
 		pennant.mesh = pen_m
-		pennant.position = Vector3(out_dir.x * 0.15, 0.56, out_dir.z * 0.15)
+		pennant.position = Vector3(out_dir.x * 0.14, 0.55, out_dir.z * 0.14)
 		if side == 0 or side == 2:
 			pennant.rotation_degrees.y = 90.0
 		flag_root.add_child(pennant)
 		root.add_child(flag_root)
 		tile_flag_nodes[i] = flag_root
 
-		# Tile Name Label3D (large, ultra-crisp for phone & foldable screens!)
-		var name_lbl := Label3D.new()
-		name_lbl.text = t["short_name"]
-		name_lbl.font = font_jua
-		name_lbl.font_size = 60 if is_corner else 54
-		name_lbl.pixel_size = 0.006
-		name_lbl.modulate = Color("#0f172a")
-		name_lbl.outline_modulate = Color("#ffffff")
-		name_lbl.outline_size = 11
-		name_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		name_lbl.position = Vector3(0.0, 0.195, -0.14 if is_corner else -0.05)
-		root.add_child(name_lbl)
+		# Dynamic Ownership / Toll Plaque (hidden until owned, or live fund on tile 20!)
+		var badge_root := Node3D.new()
+		badge_root.visible = (i == 20)
+		var b_bg := MeshInstance3D.new()
+		b_bg.name = "BadgeBg"
+		var b_box := BoxMesh.new()
+		b_box.size = Vector3(0.84, 0.028, 0.26)
+		b_bg.mesh = b_box
+		b_bg.material_override = _make_mat(Color("#faf7f2"), 0.55, 0.02)
+		badge_root.add_child(b_bg)
 
-		# Price / Toll Label3D
 		var p_lbl := Label3D.new()
 		p_lbl.font = font_jua
-		p_lbl.font_size = 46
-		p_lbl.pixel_size = 0.0056
-		p_lbl.outline_modulate = Color("#ffffff")
-		p_lbl.outline_size = 10
+		p_lbl.font_size = 44
+		p_lbl.pixel_size = 0.0046
+		p_lbl.modulate = Color("#ffffff")
+		p_lbl.outline_modulate = Color(0, 0, 0, 0.28)
+		p_lbl.outline_size = 4
 		p_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		p_lbl.position = Vector3(0.0, 0.195, 0.38 if is_corner else 0.34)
-		if t["type"] == "city" or t["type"] == "special_asset":
-			p_lbl.text = "%d만" % int(t["price"])
-			p_lbl.modulate = Color("#475569")
-		elif t["type"] == "start":
-			p_lbl.text = "◀ +20만"
-			p_lbl.modulate = Color("#14532d")
-		elif t["type"] == "island":
-			p_lbl.text = "3턴 휴식"
-			p_lbl.modulate = Color("#7c2d12")
-		elif t["type"] == "welfare_receive":
+		p_lbl.position = Vector3(0.0, 0.018, 0.0)
+		if i == 20:
 			p_lbl.text = "0만"
-			p_lbl.modulate = Color("#831843")
-		elif t["type"] == "space":
-			p_lbl.text = "로켓발사"
-			p_lbl.modulate = Color("#1e3a8a")
-		elif t["type"] == "welfare_pay":
-			p_lbl.text = "-15만"
-			p_lbl.modulate = Color("#9d174d")
+			p_lbl.modulate = Color("#8c2f58")
+		badge_root.add_child(p_lbl)
+
+		# Position badge neatly over the printed price pill!
+		if is_corner:
+			badge_root.position = Vector3(0.0, 0.172, 0.52)
+		elif side == 0:
+			badge_root.position = Vector3(0.0, 0.172, 0.59)
+		elif side == 2:
+			badge_root.position = Vector3(0.0, 0.172, 0.25)
+		elif side == 1:
+			badge_root.position = Vector3(-0.18, 0.172, 0.30)
 		else:
-			p_lbl.text = "카드"
-			p_lbl.modulate = Color("#854d0e")
-		root.add_child(p_lbl)
+			badge_root.position = Vector3(0.18, 0.172, 0.30)
+		root.add_child(badge_root)
+		tile_owner_badges[i] = badge_root
 		tile_price_labels[i] = p_lbl
 
-		# Building anchor root (positioned along the colored ribbon edge!)
+		# Building anchor root along the inward colored ribbon!
 		var b_root := Node3D.new()
 		var in_dir := BoardData.get_tile_inward_dir(i)
-		b_root.position = Vector3(in_dir.x * 0.62, 0.19, in_dir.z * 0.62)
+		b_root.position = Vector3(in_dir.x * 0.64, 0.165, in_dir.z * 0.64)
 		if side == 1 or side == 3:
 			b_root.rotation_degrees.y = 90.0
 		root.add_child(b_root)
 		tile_building_roots[i] = b_root
 
-		# Space Travel pulsing golden target ring
+		# Space Travel pulsing brass target ring
 		var ring := MeshInstance3D.new()
 		var ring_m := TorusMesh.new()
 		ring_m.inner_radius = 0.42
-		ring_m.outer_radius = 0.54
+		ring_m.outer_radius = 0.52
 		ring.mesh = ring_m
-		ring.material_override = _make_mat(Color("#facc15"), 0.2, 0.6, Color("#f59e0b"), 1.2)
-		ring.position = Vector3(0.0, 0.26, 0.0)
+		ring.material_override = _make_mat(Color("#e8c052"), 0.22, 0.72, Color("#d4a438"), 0.65)
+		ring.position = Vector3(0.0, 0.24, 0.0)
 		ring.visible = false
 		root.add_child(ring)
 		tile_target_rings[i] = ring
 
-		# Iconic miniature 3D diorama props on signature tiles!
-		if i == 10:
-			_add_palm_tree_prop(root, Vector3(-0.58, 0.16, 0.56))
-		elif i == 30:
-			_add_rocket_prop(root, Vector3(0.58, 0.16, -0.56))
-		elif i == 39:
-			_add_namsan_tower_prop(root, Vector3(-0.62, 0.18, 0.0))
-
-func _add_palm_tree_prop(parent: Node3D, pos: Vector3) -> void:
-	var p := Node3D.new()
-	p.position = pos
-	var trunk := MeshInstance3D.new()
-	var tm := CylinderMesh.new()
-	tm.top_radius = 0.05
-	tm.bottom_radius = 0.08
-	tm.height = 0.65
-	trunk.mesh = tm
-	trunk.material_override = _make_mat(Color("#7a5033"), 0.78)
-	trunk.position = Vector3(0, 0.32, 0)
-	trunk.rotation_degrees.z = -12.0
-	p.add_child(trunk)
-	var leaf_mat := _make_mat(Color("#4d8c61"), 0.62)
-	for ang in [0, 90, 180, 270]:
-		var leaf := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.36, 0.05, 0.14)
-		leaf.mesh = lm
-		leaf.material_override = leaf_mat
-		var rad := deg_to_rad(float(ang))
-		leaf.position = Vector3(0.06 + cos(rad) * 0.16, 0.64, sin(rad) * 0.16)
-		leaf.rotation_degrees = Vector3(0.0, -float(ang), -18.0)
-		p.add_child(leaf)
-	parent.add_child(p)
-
-func _add_rocket_prop(parent: Node3D, pos: Vector3) -> void:
-	var r := Node3D.new()
-	r.position = pos
-	var body := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.11
-	bm.bottom_radius = 0.14
-	bm.height = 0.56
-	body.mesh = bm
-	body.material_override = _make_mat(Color("#f8fafc"), 0.25, 0.45)
-	body.position = Vector3(0, 0.32, 0)
-	r.add_child(body)
-	var nose := MeshInstance3D.new()
-	var nm := CylinderMesh.new()
-	nm.top_radius = 0.01
-	nm.bottom_radius = 0.115
-	nm.height = 0.24
-	nose.mesh = nm
-	nose.material_override = _make_mat(Color("#c44b4b"), 0.42, 0.14)
-	nose.position = Vector3(0, 0.72, 0)
-	r.add_child(nose)
-	var win := MeshInstance3D.new()
-	var wm := SphereMesh.new()
-	wm.radius = 0.06
-	win.mesh = wm
-	win.material_override = _make_mat(Color("#5998b8"), 0.28, 0.3)
-	win.position = Vector3(0, 0.4, 0.11)
-	r.add_child(win)
-	parent.add_child(r)
-
-func _add_namsan_tower_prop(parent: Node3D, pos: Vector3) -> void:
-	var t := Node3D.new()
-	t.position = pos
-	var shaft := MeshInstance3D.new()
-	var sm := CylinderMesh.new()
-	sm.top_radius = 0.045
-	sm.bottom_radius = 0.065
-	sm.height = 0.68
-	shaft.mesh = sm
-	shaft.material_override = _make_mat(Color("#f8fafc"), 0.3, 0.4)
-	shaft.position = Vector3(0, 0.34, 0)
-	t.add_child(shaft)
-	var pod := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.14
-	pm.bottom_radius = 0.11
-	pm.height = 0.16
-	pod.mesh = pm
-	pod.material_override = _make_mat(Color("#c99840"), 0.38, 0.45)
-	pod.position = Vector3(0, 0.58, 0)
-	t.add_child(pod)
-	var ant := MeshInstance3D.new()
-	var am := CylinderMesh.new()
-	am.top_radius = 0.01
-	am.bottom_radius = 0.02
-	am.height = 0.24
-	ant.mesh = am
-	ant.material_override = _make_mat(Color("#c44b4b"), 0.42, 0.3)
-	ant.position = Vector3(0, 0.78, 0)
-	t.add_child(ant)
-	parent.add_child(t)
+		# Sculpted 3D GLB Diorama Props on signature tiles!
+		if i == 10 and _scn_palm != null:
+			var palm := _scn_palm.instantiate()
+			palm.position = Vector3(-0.56, 0.162, 0.52)
+			palm.scale = Vector3.ONE * 1.15
+			root.add_child(palm)
+		elif i == 30 and _scn_rocket != null:
+			var rocket := _scn_rocket.instantiate()
+			rocket.position = Vector3(0.56, 0.162, -0.52)
+			rocket.scale = Vector3.ONE * 1.05
+			root.add_child(rocket)
+		elif i == 39 and _scn_namsan != null:
+			var tower := _scn_namsan.instantiate()
+			tower.position = Vector3(-0.66, 0.162, 0.0)
+			tower.scale = Vector3.ONE * 0.96
+			root.add_child(tower)
 
 func setup_pawns(players: Array) -> void:
 	for pn in pawn_nodes:
@@ -531,51 +453,45 @@ func setup_pawns(players: Array) -> void:
 		var dark_col := Color.html(str(p["dark_hex"]))
 		var cid := str(p["char_id"])
 
-		# Pedestal base
-		var base := MeshInstance3D.new()
-		var base_m := CylinderMesh.new()
-		base_m.top_radius = 0.24
-		base_m.bottom_radius = 0.28
-		base_m.height = 0.12
-		base.mesh = base_m
-		base.material_override = _make_mat(dark_col, 0.28, 0.2)
-		base.position = Vector3(0.0, 0.06, 0.0)
-		root.add_child(base)
+		# Sculpted lathe-turned ceramic/wood board-game figurine body!
+		var body_mat := _make_mat(col, 0.24, 0.06)
+		if _scn_pawn != null:
+			var pbase := _scn_pawn.instantiate()
+			_override_first_surface(pbase, body_mat)
+			root.add_child(pbase)
+		else:
+			var body := MeshInstance3D.new()
+			var body_m := CapsuleMesh.new()
+			body_m.radius = 0.18
+			body_m.height = 0.54
+			body.mesh = body_m
+			body.material_override = body_mat
+			body.position = Vector3(0.0, 0.36, 0.0)
+			root.add_child(body)
 
-		# Toy figurine body
-		var body := MeshInstance3D.new()
-		var body_m := CapsuleMesh.new()
-		body_m.radius = 0.18
-		body_m.height = 0.52
-		body.mesh = body_m
-		body.material_override = _make_mat(col, 0.32, 0.08)
-		body.position = Vector3(0.0, 0.38, 0.0)
-		root.add_child(body)
-
-		# Cute sculpted head
+		# Smooth glossy ceramic sculpted head
 		var head := MeshInstance3D.new()
 		var head_m := SphereMesh.new()
-		head_m.radius = 0.21
+		head_m.radius = 0.205
+		head_m.radial_segments = 24
+		head_m.rings = 16
 		head.mesh = head_m
-		var head_col := Color("#f8fafc") if cid == "popo" else col.lightened(0.18)
-		head.material_override = _make_mat(head_col, 0.35, 0.04)
-		head.position = Vector3(0.0, 0.72, 0.0)
+		var head_col := Color("#f8f6f0") if cid == "popo" else col.lightened(0.22)
+		head.material_override = _make_mat(head_col, 0.26, 0.03)
+		head.position = Vector3(0.0, 0.78, 0.0)
 		root.add_child(head)
 
-		# Distinct 3D animal ears / features!
 		_add_animal_features(root, cid, col, dark_col)
 
-		# Crisp floating name/crown badge above active pawn
+		# Brushed-brass active player halo/crown above active pawn
 		var crown := Node3D.new()
-		crown.position = Vector3(0.0, 1.28, 0.0)
+		crown.position = Vector3(0.0, 1.24, 0.0)
 		var c_mesh := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.16
-		cone.bottom_radius = 0.1
-		cone.height = 0.14
-		cone.radial_segments = 6
-		c_mesh.mesh = cone
-		c_mesh.material_override = _make_mat(Color("#facc15"), 0.2, 0.7, Color("#f59e0b"), 0.65)
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.10
+		torus.outer_radius = 0.145
+		c_mesh.mesh = torus
+		c_mesh.material_override = _make_mat(Color("#e8c45e"), 0.22, 0.82, Color("#d9a93c"), 0.55)
 		crown.add_child(c_mesh)
 		crown.visible = false
 		root.add_child(crown)
@@ -584,168 +500,105 @@ func setup_pawns(players: Array) -> void:
 		add_child(root)
 		pawn_nodes.append(root)
 
+func _override_first_surface(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			mi.set_surface_override_material(0, mat)
+	for child in node.get_children():
+		_override_first_surface(child, mat)
+
 func _add_animal_features(root: Node3D, cid: String, col: Color, dark_col: Color) -> void:
-	# Cute vinyl-toy face (shiny dark eyes + rosy cheeks + cute nose facing +Z camera!)
-	var eye_mat := _make_mat(Color("#0f172a"), 0.15, 0.1)
-	var cheek_mat := _make_mat(Color("#fb7185"), 0.5)
-	var nose_mat := _make_mat(Color("#f59e0b") if cid == "leo" else Color("#1e293b"), 0.3)
-	for sx in [-0.075, 0.075]:
+	var eye_mat := _make_mat(Color("#19232e"), 0.12, 0.15)
+	var cheek_mat := _make_mat(Color("#e88c9a"), 0.45, 0.0)
+	var nose_mat := _make_mat(Color("#c98834") if cid == "leo" else Color("#24303e"), 0.28, 0.05)
+	for sx in [-0.072, 0.072]:
 		var eye := MeshInstance3D.new()
 		var em := SphereMesh.new()
-		em.radius = 0.032
+		em.radius = 0.030
 		eye.mesh = em
 		eye.material_override = eye_mat
-		eye.position = Vector3(sx, 0.75, 0.185)
+		eye.position = Vector3(sx, 0.81, 0.182)
 		root.add_child(eye)
 		var cheek := MeshInstance3D.new()
 		var chm := SphereMesh.new()
-		chm.radius = 0.028
+		chm.radius = 0.026
 		cheek.mesh = chm
 		cheek.material_override = cheek_mat
-		cheek.position = Vector3(sx * 1.45, 0.69, 0.165)
+		cheek.position = Vector3(sx * 1.45, 0.75, 0.162)
 		root.add_child(cheek)
 	var nose := MeshInstance3D.new()
 	var nm := SphereMesh.new()
-	nm.radius = 0.026
+	nm.radius = 0.025
 	nose.mesh = nm
 	nose.material_override = nose_mat
-	nose.position = Vector3(0.0, 0.71, 0.205)
+	nose.position = Vector3(0.0, 0.77, 0.20)
 	root.add_child(nose)
 
-	var ear_mat := _make_mat(Color("#1e293b") if cid == "popo" else dark_col, 0.38, 0.05)
+	var ear_mat := _make_mat(Color("#24303e") if cid == "popo" else dark_col, 0.30, 0.04)
 	if cid == "ruby":
-		# Tall bunny ears
-		for sx in [-0.09, 0.09]:
+		for sx in [-0.085, 0.085]:
 			var ear := MeshInstance3D.new()
 			var em := CapsuleMesh.new()
-			em.radius = 0.055
-			em.height = 0.32
+			em.radius = 0.05
+			em.height = 0.29
 			ear.mesh = em
-			ear.material_override = _make_mat(col.lightened(0.3), 0.35, 0.02)
-			ear.position = Vector3(sx, 0.99, 0.0)
+			ear.material_override = _make_mat(col.lightened(0.32), 0.28, 0.02)
+			ear.position = Vector3(sx, 1.03, 0.0)
 			ear.rotation_degrees.z = -10.0 if sx > 0 else 10.0
 			root.add_child(ear)
 	elif cid == "leo":
-		# Golden lion mane ring
 		var mane := MeshInstance3D.new()
 		var tm := TorusMesh.new()
-		tm.inner_radius = 0.18
-		tm.outer_radius = 0.27
+		tm.inner_radius = 0.175
+		tm.outer_radius = 0.26
 		mane.mesh = tm
-		mane.material_override = _make_mat(Color("#f59e0b"), 0.45, 0.05)
-		mane.position = Vector3(0.0, 0.72, 0.0)
+		mane.material_override = _make_mat(Color("#d4933a"), 0.42, 0.04)
+		mane.position = Vector3(0.0, 0.78, 0.0)
 		mane.rotation_degrees.x = 90.0
 		root.add_child(mane)
 	elif cid == "dino":
-		# Cute dino crest ridge
 		for i in range(3):
 			var sp := MeshInstance3D.new()
 			var sm := PrismMesh.new()
-			sm.size = Vector3(0.08, 0.14, 0.1)
+			sm.size = Vector3(0.075, 0.13, 0.095)
 			sp.mesh = sm
-			sp.material_override = _make_mat(Color("#fde047"), 0.35, 0.1)
-			sp.position = Vector3(0.0, 0.93 - i * 0.05, -0.05 - i * 0.08)
+			sp.material_override = _make_mat(Color("#e6c456"), 0.34, 0.08)
+			sp.position = Vector3(0.0, 0.98 - i * 0.05, -0.05 - i * 0.08)
 			root.add_child(sp)
 	else:
-		# Cute round or pointed ears (panda / fox / cat)
-		for sx in [-0.14, 0.14]:
+		for sx in [-0.135, 0.135]:
 			var ear := MeshInstance3D.new()
 			if cid == "coco" or cid == "momo":
 				var pm := PrismMesh.new()
-				pm.size = Vector3(0.12, 0.16, 0.1)
+				pm.size = Vector3(0.11, 0.15, 0.095)
 				ear.mesh = pm
 			else:
 				var sm := SphereMesh.new()
-				sm.radius = 0.075
+				sm.radius = 0.072
 				ear.mesh = sm
 			ear.material_override = ear_mat
-			ear.position = Vector3(sx, 0.9, 0.0)
+			ear.position = Vector3(sx, 0.95, 0.0)
 			root.add_child(ear)
 
 func _create_3d_building(kind: String) -> Node3D:
-	var b := Node3D.new()
-	if kind == "villa":
-		# Matte botanical sage-green pitched cottage
-		var walls := MeshInstance3D.new()
-		var wb := BoxMesh.new()
-		wb.size = Vector3(0.26, 0.24, 0.24)
-		walls.mesh = wb
-		walls.material_override = _make_mat(Color("#f7f4ec"), 0.65, 0.0)
-		walls.position = Vector3(0.0, 0.12, 0.0)
-		b.add_child(walls)
-		var roof := MeshInstance3D.new()
-		var rp := PrismMesh.new()
-		rp.size = Vector3(0.33, 0.19, 0.29)
-		roof.mesh = rp
-		roof.material_override = _make_mat(Color("#3d8f66"), 0.58, 0.04)
-		roof.position = Vector3(0.0, 0.32, 0.0)
-		b.add_child(roof)
-		var win := MeshInstance3D.new()
-		var winb := BoxMesh.new()
-		winb.size = Vector3(0.09, 0.09, 0.255)
-		win.mesh = winb
-		win.material_override = _make_mat(Color("#f5dfa0"), 0.4, 0.0, Color("#f0cb75"), 0.35)
-		win.position = Vector3(0.0, 0.13, 0.0)
-		b.add_child(win)
-	elif kind == "building":
-		# Modern matte steel-blue architectural tower
-		var tower := MeshInstance3D.new()
-		var tb := BoxMesh.new()
-		tb.size = Vector3(0.26, 0.56, 0.26)
-		tower.mesh = tb
-		tower.material_override = _make_mat(Color("#416db5"), 0.5, 0.12)
-		tower.position = Vector3(0.0, 0.28, 0.0)
-		b.add_child(tower)
-		for row in [0.18, 0.34, 0.48]:
-			var wband := MeshInstance3D.new()
-			var wb := BoxMesh.new()
-			wb.size = Vector3(0.275, 0.055, 0.18)
-			wband.mesh = wb
-			wband.material_override = _make_mat(Color("#f6e7bd"), 0.35, 0.0, Color("#f0d48a"), 0.3)
-			wband.position = Vector3(0.0, row, 0.0)
-			b.add_child(wband)
-		var spire := MeshInstance3D.new()
-		var spm := CylinderMesh.new()
-		spm.top_radius = 0.015
-		spm.bottom_radius = 0.03
-		spm.height = 0.18
-		spire.mesh = spm
-		spire.material_override = _make_mat(Color("#cbd5e1"), 0.35, 0.5)
-		spire.position = Vector3(0.0, 0.64, 0.0)
-		b.add_child(spire)
-	else:
-		# Boutique terracotta-crimson grand hotel with brushed brass crown
-		var main_b := MeshInstance3D.new()
-		var mb := BoxMesh.new()
-		mb.size = Vector3(0.38, 0.66, 0.3)
-		main_b.mesh = mb
-		main_b.material_override = _make_mat(Color("#c94b4b"), 0.5, 0.1)
-		main_b.position = Vector3(0.0, 0.33, 0.0)
-		b.add_child(main_b)
-		var crown := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.14
-		cm.bottom_radius = 0.1
-		cm.height = 0.16
-		cm.radial_segments = 6
-		crown.mesh = cm
-		crown.material_override = _make_mat(Color("#deb65b"), 0.3, 0.6, Color("#d4a442"), 0.35)
-		crown.position = Vector3(0.0, 0.74, 0.0)
-		b.add_child(crown)
-		var door := MeshInstance3D.new()
-		var db := BoxMesh.new()
-		db.size = Vector3(0.14, 0.18, 0.315)
-		door.mesh = db
-		door.material_override = _make_mat(Color("#e6c56e"), 0.35, 0.45)
-		door.position = Vector3(0.0, 0.1, 0.0)
-		b.add_child(door)
-	return b
+	var scn: PackedScene = _scn_villa if kind == "villa" else (_scn_tower if kind == "building" else _scn_hotel)
+	if scn != null:
+		var inst := scn.instantiate()
+		inst.scale = Vector3.ONE * 1.05
+		return inst
+	var fallback := Node3D.new()
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.28, 0.38, 0.28)
+	m.mesh = b
+	fallback.add_child(m)
+	return fallback
 
 func sync_board_state(engine: GameEngine, animate_tile: int = -1) -> void:
 	var tiles := BoardData.get_tiles()
 	var s := engine.state
 
-	# Update welfare treasury coins & counter!
 	var wf: int = int(s["welfare_fund"])
 	welfare_label_3d.text = "사회복지기금\n%d만" % wf
 	tile_price_labels[20].text = "%d만" % wf
@@ -765,19 +618,20 @@ func sync_board_state(engine: GameEngine, animate_tile: int = -1) -> void:
 			var owner: Dictionary = s["players"][owner_id]
 			var o_col := Color.html(str(owner["color_hex"]))
 			tile_owner_rims[i].visible = true
-			tile_owner_rims[i].material_override = _make_mat(o_col, 0.3, 0.2, o_col, 0.28)
+			tile_owner_rims[i].material_override = _make_mat(o_col, 0.34, 0.16)
 			tile_flag_nodes[i].visible = true
 			var pen: MeshInstance3D = tile_flag_nodes[i].get_node("Pennant")
-			pen.material_override = _make_mat(o_col, 0.3, 0.15)
-			tile_price_labels[i].text = "%s %d만" % [owner["emoji"], engine.get_tile_toll(i)]
-			tile_price_labels[i].modulate = o_col
+			pen.material_override = _make_mat(o_col, 0.34, 0.10)
+			tile_owner_badges[i].visible = true
+			var bbg: MeshInstance3D = tile_owner_badges[i].get_node("BadgeBg")
+			bbg.material_override = _make_mat(o_col, 0.42, 0.05)
+			tile_price_labels[i].text = "%d만" % engine.get_tile_toll(i)
+			tile_price_labels[i].modulate = Color("#ffffff")
 		else:
 			tile_owner_rims[i].visible = false
 			tile_flag_nodes[i].visible = false
-			tile_price_labels[i].text = "%d만" % int(t["price"])
-			tile_price_labels[i].modulate = Color("#475569")
+			tile_owner_badges[i].visible = false
 
-		# Sync 3D miniature buildings (drop from sky with squash-and-stretch when newly built!)
 		if t["type"] == "city" and tile_building_levels[i] != lvl:
 			var old_lvl := tile_building_levels[i]
 			tile_building_levels[i] = lvl
@@ -786,11 +640,11 @@ func sync_board_state(engine: GameEngine, animate_tile: int = -1) -> void:
 				c.queue_free()
 			var specs: Array = []
 			if lvl >= 1:
-				specs.append(["villa", Vector3(-0.34, 0.0, 0.0)])
+				specs.append(["villa", Vector3(-0.33, 0.0, 0.0)])
 			if lvl >= 2:
 				specs.append(["building", Vector3(0.0, 0.0, 0.0)])
 			if lvl >= 3:
-				specs.append(["hotel", Vector3(0.36, 0.0, 0.0)])
+				specs.append(["hotel", Vector3(0.35, 0.0, 0.0)])
 			for idx_b in range(specs.size()):
 				var bnode := _create_3d_building(specs[idx_b][0])
 				var target_pos: Vector3 = specs[idx_b][1]
@@ -799,8 +653,8 @@ func sync_board_state(engine: GameEngine, animate_tile: int = -1) -> void:
 					bnode.position = target_pos + Vector3(0.0, 2.8, 0.0)
 					var tw := create_tween()
 					tw.tween_property(bnode, "position", target_pos, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-					tw.parallel().tween_property(bnode, "scale", Vector3(1.22, 0.78, 1.22), 0.14).set_delay(0.16)
-					tw.tween_property(bnode, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK)
+					tw.parallel().tween_property(bnode, "scale", Vector3(1.22, 0.80, 1.22), 0.14).set_delay(0.16)
+					tw.tween_property(bnode, "scale", Vector3.ONE * 1.05, 0.14).set_trans(Tween.TRANS_BACK)
 				else:
 					bnode.position = target_pos
 
@@ -810,13 +664,14 @@ func _rebuild_welfare_coins(welfare_fund: int) -> void:
 	for c in welfare_coins_root.get_children():
 		c.queue_free()
 	var coin_count := mini(12, welfare_fund / 15)
-	var coin_mat := _make_mat(Color("#facc15"), 0.2, 0.8, Color("#f59e0b"), 0.3)
+	var coin_mat := _make_mat(Color("#e2b94e"), 0.24, 0.84)
 	for i in range(coin_count):
 		var cm := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.2
-		cyl.bottom_radius = 0.2
+		cyl.top_radius = 0.20
+		cyl.bottom_radius = 0.20
 		cyl.height = 0.055
+		cyl.radial_segments = 24
 		cm.mesh = cyl
 		cm.material_override = coin_mat
 		var stack_x := -0.15 if i % 2 == 0 else 0.18
@@ -859,12 +714,12 @@ func animate_pawn_hop(engine: GameEngine, player_id: int, to_tile: int, duration
 	var pn := pawn_nodes[player_id]
 	var start_pos := pn.position
 	var end_pos := get_pawn_slot_world_pos(engine, player_id, to_tile)
-	var mid_pos := start_pos.lerp(end_pos, 0.5) + Vector3(0.0, 0.85, 0.0)
+	var mid_pos := start_pos.lerp(end_pos, 0.5) + Vector3(0.0, 0.82, 0.0)
 	var tw := create_tween()
 	tw.tween_property(pn, "position", mid_pos, duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(pn, "scale", Vector3(0.88, 1.18, 0.88), duration * 0.5)
+	tw.parallel().tween_property(pn, "scale", Vector3(0.90, 1.15, 0.90), duration * 0.5)
 	tw.tween_property(pn, "position", end_pos, duration * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(pn, "scale", Vector3(1.16, 0.84, 1.16), duration * 0.32)
+	tw.parallel().tween_property(pn, "scale", Vector3(1.14, 0.86, 1.14), duration * 0.30)
 	tw.tween_property(pn, "scale", Vector3.ONE, duration * 0.22)
 	await tw.finished
 
@@ -874,7 +729,7 @@ func animate_pawn_rocket(engine: GameEngine, player_id: int, to_tile: int) -> vo
 	var pn := pawn_nodes[player_id]
 	var start_pos := pn.position
 	var end_pos := get_pawn_slot_world_pos(engine, player_id, to_tile)
-	var peak := start_pos.lerp(end_pos, 0.5) + Vector3(0.0, 4.6, 0.0)
+	var peak := start_pos.lerp(end_pos, 0.5) + Vector3(0.0, 4.4, 0.0)
 	var tw := create_tween()
 	tw.tween_property(pn, "position", peak, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(pn, "rotation_degrees:y", pn.rotation_degrees.y + 360.0, 0.68)
@@ -885,5 +740,5 @@ func bump_key_deck() -> void:
 	if not is_instance_valid(key_deck_root):
 		return
 	var tw := create_tween()
-	tw.tween_property(key_deck_root, "scale", Vector3(1.18, 1.25, 1.18), 0.14).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(key_deck_root, "scale", Vector3(1.15, 1.20, 1.15), 0.14).set_trans(Tween.TRANS_BACK)
 	tw.tween_property(key_deck_root, "scale", Vector3.ONE, 0.18)

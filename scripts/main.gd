@@ -57,34 +57,55 @@ func _ready() -> void:
 	hud.show_lobby(engine.has_saved_game())
 
 func _setup_lighting_and_sky() -> void:
-	# Calm Nordic studio lighting calibrated for gl_compatibility (rich depth, zero white blowout!)
+	# Studio softbox PBR environment (Vulkan Mobile + ACES Filmic + real sky reflections!)
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#b8c8d4")
+	sky_mat.sky_horizon_color = Color("#f4ede2")
+	sky_mat.ground_bottom_color = Color("#2a363e")
+	sky_mat.ground_horizon_color = Color("#4a5860")
+	sky_mat.sun_angle_max = 35.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#2e3b42")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#dce5ea")
-	env.ambient_light_energy = 0.28
+	env.background_color = Color("#26333b")
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.72
+	env.ambient_light_color = Color("#e8edf2")
+	env.ambient_light_energy = 0.46
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.88
+	env.tonemap_white = 4.2
+	env.glow_enabled = true
+	env.glow_intensity = 0.20
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.18
 	env.fog_enabled = false
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# Warm soft studio key light with gentle diffused shadows
+	# Warm studio softbox key light with crisp 4K soft shadows
 	var sun := DirectionalLight3D.new()
-	sun.light_energy = 0.56
-	sun.light_color = Color("#fff2e0")
+	sun.light_energy = 1.02
+	sun.light_color = Color("#fff4e4")
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.04
-	sun.shadow_blur = 2.0
-	sun.rotation_degrees = Vector3(-52.0, 34.0, 0.0)
+	sun.shadow_bias = 0.025
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.8
+	sun.directional_shadow_max_distance = 48.0
+	sun.rotation_degrees = Vector3(-54.0, 32.0, 0.0)
 	add_child(sun)
 
-	# Subtle cool rim/fill light for sculptural 3D depth on buildings & wooden frame
+	# Cool studio rim/fill light for sculptural depth on beveled walnut, dice & buildings
 	var fill := DirectionalLight3D.new()
-	fill.light_energy = 0.14
-	fill.light_color = Color("#c8dff2")
+	fill.light_energy = 0.30
+	fill.light_color = Color("#cbe2f6")
 	fill.shadow_enabled = false
-	fill.rotation_degrees = Vector3(-30.0, -140.0, 0.0)
+	fill.rotation_degrees = Vector3(-32.0, -142.0, 0.0)
 	add_child(fill)
 
 func _process(_delta: float) -> void:

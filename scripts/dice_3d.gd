@@ -4,7 +4,7 @@ extends Node3D
 signal dice_bounced
 
 const DIE_SIZE := 0.82
-# Local face normal -> face value (opposite faces sum to 7!)
+# Local face normal -> face value (opposite faces sum to 7; matches die_rounded.glb!)
 const FACE_MAP := [
 	[Vector3.UP, 1],
 	[Vector3.DOWN, 6],
@@ -14,12 +14,15 @@ const FACE_MAP := [
 	[Vector3.LEFT, 4],
 ]
 
+var _die_scene: PackedScene = null
 var dice_bodies: Array[RigidBody3D] = []
 var _rng := RandomNumberGenerator.new()
 var _last_clack_msec := 0
 
 func _ready() -> void:
 	_rng.randomize()
+	if ResourceLoader.exists("res://assets/models/die_rounded.glb"):
+		_die_scene = load("res://assets/models/die_rounded.glb")
 	for i in range(2):
 		var body := _create_die_body(i)
 		add_child(body)
@@ -29,7 +32,7 @@ func _ready() -> void:
 func _create_die_body(idx: int) -> RigidBody3D:
 	var rb := RigidBody3D.new()
 	rb.name = "Die_%d" % idx
-	rb.mass = 1.2
+	rb.mass = 1.25
 	rb.gravity_scale = 2.6
 	rb.linear_damp = 0.45
 	rb.angular_damp = 0.55
@@ -38,8 +41,8 @@ func _create_die_body(idx: int) -> RigidBody3D:
 	rb.body_entered.connect(_on_die_contact)
 
 	var pmat := PhysicsMaterial.new()
-	pmat.bounce = 0.38
-	pmat.friction = 0.6
+	pmat.bounce = 0.36
+	pmat.friction = 0.62
 	rb.physics_material_override = pmat
 
 	var col := CollisionShape3D.new()
@@ -48,56 +51,17 @@ func _create_die_body(idx: int) -> RigidBody3D:
 	col.shape = cshape
 	rb.add_child(col)
 
-	# Matte resin ivory cube body
-	var cube := MeshInstance3D.new()
-	var bmesh := BoxMesh.new()
-	bmesh.size = Vector3.ONE * DIE_SIZE
-	cube.mesh = bmesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#f8f5ec")
-	mat.roughness = 0.34
-	mat.metallic = 0.02
-	cube.material_override = mat
-	rb.add_child(cube)
-
-	# Tactile matte charcoal & muted crimson pips
-	var pip_navy := StandardMaterial3D.new()
-	pip_navy.albedo_color = Color("#243242")
-	pip_navy.roughness = 0.42
-	var pip_red := StandardMaterial3D.new()
-	pip_red.albedo_color = Color("#c44b4b")
-	pip_red.roughness = 0.38
-
-	_add_face_pips(rb, Vector3.UP, Vector3.RIGHT, Vector3.BACK, 1, pip_red)
-	_add_face_pips(rb, Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD, 6, pip_navy)
-	_add_face_pips(rb, Vector3.BACK, Vector3.RIGHT, Vector3.DOWN, 2, pip_navy)
-	_add_face_pips(rb, Vector3.FORWARD, Vector3.LEFT, Vector3.DOWN, 5, pip_navy)
-	_add_face_pips(rb, Vector3.RIGHT, Vector3.FORWARD, Vector3.DOWN, 3, pip_navy)
-	_add_face_pips(rb, Vector3.LEFT, Vector3.BACK, Vector3.DOWN, 4, pip_navy)
+	if _die_scene != null:
+		var visual := _die_scene.instantiate()
+		rb.add_child(visual)
+	else:
+		# Fallback if GLB missing
+		var cube := MeshInstance3D.new()
+		var bmesh := BoxMesh.new()
+		bmesh.size = Vector3.ONE * DIE_SIZE
+		cube.mesh = bmesh
+		rb.add_child(cube)
 	return rb
-
-func _add_face_pips(parent: Node3D, normal: Vector3, u_axis: Vector3, v_axis: Vector3, value: int, mat: Material) -> void:
-	var coords: Array = []
-	var o := 0.22
-	match value:
-		1: coords = [[0, 0]]
-		2: coords = [[-o, -o], [o, o]]
-		3: coords = [[-o, -o], [0, 0], [o, o]]
-		4: coords = [[-o, -o], [o, -o], [-o, o], [o, o]]
-		5: coords = [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]]
-		6: coords = [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]]
-
-	var radius := 0.105 if value == 1 else 0.072
-	var half := DIE_SIZE * 0.5
-	for c in coords:
-		var pip := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = radius
-		sm.height = radius * 1.2
-		pip.mesh = sm
-		pip.material_override = mat
-		pip.position = normal * (half - 0.015) + u_axis * float(c[0]) + v_axis * float(c[1])
-		parent.add_child(pip)
 
 func _on_die_contact(_other: Node) -> void:
 	var now := Time.get_ticks_msec()
@@ -113,7 +77,7 @@ func park_dice_display(d1: int, d2: int) -> void:
 		rb.freeze = true
 		rb.linear_velocity = Vector3.ZERO
 		rb.angular_velocity = Vector3.ZERO
-		rb.position = Vector3(xs[i], DIE_SIZE * 0.5 + 0.06, 0.45)
+		rb.position = Vector3(xs[i], DIE_SIZE * 0.5 + 0.05, 0.35)
 		rb.rotation_degrees = _rotation_for_face(vals[i])
 
 func _rotation_for_face(val: int) -> Vector3:
@@ -172,12 +136,11 @@ func throw_and_settle(speed_mult: float = 1.0) -> Array[int]:
 
 	var v1 := read_top_value(dice_bodies[0])
 	var v2 := read_top_value(dice_bodies[1])
-	# Snap cleanly upright if slightly cocked on a wall
 	for i in range(2):
 		var rb := dice_bodies[i]
 		rb.freeze = true
 		var val := v1 if i == 0 else v2
-		var target_pos := Vector3(clampf(rb.position.x, -3.2, 3.2), DIE_SIZE * 0.5 + 0.06, clampf(rb.position.z, -2.1, 2.6))
+		var target_pos := Vector3(clampf(rb.position.x, -2.9, 2.9), DIE_SIZE * 0.5 + 0.05, clampf(rb.position.z, -1.8, 2.4))
 		var tw := create_tween()
 		tw.tween_property(rb, "position", target_pos, 0.14).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(rb, "rotation_degrees", _rotation_for_face(val), 0.14).set_trans(Tween.TRANS_SINE)
