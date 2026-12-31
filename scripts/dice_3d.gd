@@ -48,25 +48,25 @@ func _create_die_body(idx: int) -> RigidBody3D:
 	col.shape = cshape
 	rb.add_child(col)
 
-	# Glossy ivory cube body
+	# Matte resin ivory cube body
 	var cube := MeshInstance3D.new()
 	var bmesh := BoxMesh.new()
 	bmesh.size = Vector3.ONE * DIE_SIZE
 	cube.mesh = bmesh
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#fffdf7")
-	mat.roughness = 0.22
-	mat.metallic = 0.04
+	mat.albedo_color = Color("#f8f5ec")
+	mat.roughness = 0.34
+	mat.metallic = 0.02
 	cube.material_override = mat
 	rb.add_child(cube)
 
-	# Subtle beveled inner highlight shell
+	# Tactile matte charcoal & muted crimson pips
 	var pip_navy := StandardMaterial3D.new()
-	pip_navy.albedo_color = Color("#1e293b")
-	pip_navy.roughness = 0.35
+	pip_navy.albedo_color = Color("#243242")
+	pip_navy.roughness = 0.42
 	var pip_red := StandardMaterial3D.new()
-	pip_red.albedo_color = Color("#dc2626")
-	pip_red.roughness = 0.3
+	pip_red.albedo_color = Color("#c44b4b")
+	pip_red.roughness = 0.38
 
 	_add_face_pips(rb, Vector3.UP, Vector3.RIGHT, Vector3.BACK, 1, pip_red)
 	_add_face_pips(rb, Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD, 6, pip_navy)

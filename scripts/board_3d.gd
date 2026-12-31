@@ -51,39 +51,39 @@ func _make_mat(col: Color, roughness: float = 0.45, metallic: float = 0.05, emis
 	return m
 
 func _build_tabletop_base() -> void:
-	# Rich sunny sky-blue tabletop studio backdrop
+	# Calm Nordic slate-sage studio desk surface (rich figure-ground contrast, zero glare!)
 	var floor_mi := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(90.0, 90.0)
+	floor_mesh.size = Vector2(95.0, 95.0)
 	floor_mi.mesh = floor_mesh
-	floor_mi.material_override = _make_mat(Color("#38bdf8"), 0.88, 0.0)
+	floor_mi.material_override = _make_mat(Color("#324047"), 0.95, 0.0)
 	floor_mi.position = Vector3(0.0, -0.58, 0.0)
 	add_child(floor_mi)
 
-	# Rich honey-oak wooden outer frame
+	# Scandinavian rich walnut wooden board frame
 	var wood_mi := MeshInstance3D.new()
 	var wood_box := BoxMesh.new()
-	wood_box.size = Vector3(14.7, 0.54, 14.7)
+	wood_box.size = Vector3(14.75, 0.56, 14.75)
 	wood_mi.mesh = wood_box
-	wood_mi.material_override = _make_mat(Color("#9a5b25"), 0.42, 0.06)
-	wood_mi.position = Vector3(0.0, -0.32, 0.0)
+	wood_mi.material_override = _make_mat(Color("#6e4e35"), 0.62, 0.02)
+	wood_mi.position = Vector3(0.0, -0.33, 0.0)
 	add_child(wood_mi)
 
-	# Warm ivory-gold inner board deck
+	# Warm matte stone-sand inner inlay
 	var cream_mi := MeshInstance3D.new()
 	var cream_box := BoxMesh.new()
-	cream_box.size = Vector3(13.95, 0.14, 13.95)
+	cream_box.size = Vector3(13.98, 0.14, 13.98)
 	cream_mi.mesh = cream_box
-	cream_mi.material_override = _make_mat(Color("#e7d8b9"), 0.55, 0.02)
+	cream_mi.material_override = _make_mat(Color("#dfd7c8"), 0.78, 0.0)
 	cream_mi.position = Vector3(0.0, -0.08, 0.0)
 	add_child(cream_mi)
 
-	# Center classic mint-emerald arena floor
+	# Center calm matte celadon-linen dice arena
 	var center_mi := MeshInstance3D.new()
 	var center_box := BoxMesh.new()
 	center_box.size = Vector3(10.18, 0.08, 10.18)
 	center_mi.mesh = center_box
-	center_mi.material_override = _make_mat(Color("#99f6e4"), 0.62, 0.0)
+	center_mi.material_override = _make_mat(Color("#bccbc3"), 0.88, 0.0)
 	center_mi.position = Vector3(0.0, -0.01, 0.0)
 	add_child(center_mi)
 
@@ -122,7 +122,7 @@ func _build_center_medallion() -> void:
 	cyl.height = 0.05
 	cyl.radial_segments = 48
 	ocean.mesh = cyl
-	ocean.material_override = _make_mat(Color("#38bdf8"), 0.45, 0.05)
+	ocean.material_override = _make_mat(Color("#4b87a6"), 0.66, 0.02)
 	ocean.position = Vector3(0.0, 0.03, 0.15)
 	add_child(ocean)
 
@@ -137,25 +137,25 @@ func _build_center_medallion() -> void:
 	dice_tap_body.add_child(dt_col)
 	add_child(dice_tap_body)
 
-	# Gold compass rim ring around ocean disc
+	# Brushed matte brass compass rim ring around ocean disc
 	var rim := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 3.14
-	torus.outer_radius = 3.28
+	torus.outer_radius = 3.26
 	torus.rings = 48
 	rim.mesh = torus
-	rim.material_override = _make_mat(Color("#f59e0b"), 0.3, 0.45)
+	rim.material_override = _make_mat(Color("#b89448"), 0.48, 0.28)
 	rim.position = Vector3(0.0, 0.05, 0.15)
 	add_child(rim)
 
-	# Stylized raised emerald continents
+	# Stylized muted botanical sage continents
 	var cont_specs := [
 		[Vector3(-1.3, 0.06, -0.45), Vector3(1.5, 0.05, 1.15)],
 		[Vector3(1.15, 0.06, -0.75), Vector3(1.75, 0.05, 1.25)],
 		[Vector3(-0.75, 0.06, 1.15), Vector3(0.95, 0.05, 1.1)],
 		[Vector3(1.35, 0.06, 1.05), Vector3(1.05, 0.05, 0.8)],
 	]
-	var cont_mat := _make_mat(Color("#22c55e"), 0.55, 0.0)
+	var cont_mat := _make_mat(Color("#57946f"), 0.72, 0.0)
 	for cs in cont_specs:
 		var cm := MeshInstance3D.new()
 		var cb := CylinderMesh.new()
@@ -172,41 +172,41 @@ func _build_center_medallion() -> void:
 	var title_lbl := Label3D.new()
 	title_lbl.text = "부루마불"
 	title_lbl.font = font_jua
-	title_lbl.font_size = 110
-	title_lbl.pixel_size = 0.009
-	title_lbl.modulate = Color("#0f766e")
-	title_lbl.outline_modulate = Color("#ffffff")
-	title_lbl.outline_size = 18
+	title_lbl.font_size = 104
+	title_lbl.pixel_size = 0.0086
+	title_lbl.modulate = Color("#28594d")
+	title_lbl.outline_modulate = Color("#f8f6f0")
+	title_lbl.outline_size = 12
 	title_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	title_lbl.position = Vector3(0.0, 0.11, -3.55)
 	add_child(title_lbl)
 
-	# 3D Welfare Treasury Box (top-left of center arena)
+	# 3D Welfare Treasury Tray (soft blush-linen card)
 	var w_root := Node3D.new()
 	w_root.position = Vector3(-3.05, 0.04, -3.15)
 	add_child(w_root)
 	var w_pad := MeshInstance3D.new()
 	var w_box := BoxMesh.new()
-	w_box.size = Vector3(2.35, 0.12, 1.45)
+	w_box.size = Vector3(2.35, 0.1, 1.45)
 	w_pad.mesh = w_box
-	w_pad.material_override = _make_mat(Color("#fce7f3"), 0.45, 0.05)
+	w_pad.material_override = _make_mat(Color("#ebd2dd"), 0.74, 0.0)
 	w_root.add_child(w_pad)
 	welfare_coins_root = Node3D.new()
-	welfare_coins_root.position = Vector3(-0.72, 0.08, 0.0)
+	welfare_coins_root.position = Vector3(-0.72, 0.07, 0.0)
 	w_root.add_child(welfare_coins_root)
 	welfare_label_3d = Label3D.new()
 	welfare_label_3d.text = "사회복지기금\n0만"
 	welfare_label_3d.font = font_jua
-	welfare_label_3d.font_size = 56
-	welfare_label_3d.pixel_size = 0.006
-	welfare_label_3d.modulate = Color("#9d174d")
-	welfare_label_3d.outline_modulate = Color("#ffffff")
-	welfare_label_3d.outline_size = 10
+	welfare_label_3d.font_size = 54
+	welfare_label_3d.pixel_size = 0.0058
+	welfare_label_3d.modulate = Color("#8f3a5e")
+	welfare_label_3d.outline_modulate = Color("#faf7f2")
+	welfare_label_3d.outline_size = 8
 	welfare_label_3d.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	welfare_label_3d.position = Vector3(0.28, 0.08, 0.0)
+	welfare_label_3d.position = Vector3(0.28, 0.07, 0.0)
 	w_root.add_child(welfare_label_3d)
 
-	# 3D Stacked Golden Key Deck (top-right of center arena)
+	# 3D Stacked Matte Champagne-Gold Golden Key Deck
 	key_deck_root = Node3D.new()
 	key_deck_root.position = Vector3(3.05, 0.04, -3.15)
 	add_child(key_deck_root)
@@ -215,18 +215,18 @@ func _build_center_medallion() -> void:
 		var cb := BoxMesh.new()
 		cb.size = Vector3(2.05, 0.055, 1.32)
 		card.mesh = cb
-		card.material_override = _make_mat(Color("#facc15") if k == 5 else Color("#eab308"), 0.28, 0.35)
+		card.material_override = _make_mat(Color("#deb856") if k == 5 else Color("#c2993c"), 0.54, 0.18)
 		card.position = Vector3(0.0, 0.03 + k * 0.06, 0.0)
 		card.rotation_degrees.y = (k - 2.5) * 1.4
 		key_deck_root.add_child(card)
 	var key_lbl := Label3D.new()
 	key_lbl.text = "황금열쇠"
 	key_lbl.font = font_jua
-	key_lbl.font_size = 64
-	key_lbl.pixel_size = 0.0065
-	key_lbl.modulate = Color("#78350f")
-	key_lbl.outline_modulate = Color("#fef9c3")
-	key_lbl.outline_size = 10
+	key_lbl.font_size = 62
+	key_lbl.pixel_size = 0.0062
+	key_lbl.modulate = Color("#6b4c14")
+	key_lbl.outline_modulate = Color("#faf4df")
+	key_lbl.outline_size = 8
 	key_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	key_lbl.position = Vector3(0.0, 0.37, 0.0)
 	key_deck_root.add_child(key_lbl)
@@ -262,23 +262,23 @@ func _build_40_tiles() -> void:
 				w = BoardData.CORNER_SIZE - 0.06
 				d = BoardData.EDGE_STEP - 0.05
 
-		# Tile base color
-		var base_col := Color("#fffdf5")
+		# Calm ceramic-ivory & soft pastel tile colors (calibrated for zero glare)
+		var base_col := Color("#f0ebe1")
 		match t["type"]:
-			"start": base_col = Color("#86efac")
-			"island": base_col = Color("#fdba74")
-			"welfare_receive": base_col = Color("#f9a8d4")
-			"space": base_col = Color("#93c5fd")
-			"key": base_col = Color("#fef08a")
-			"welfare_pay": base_col = Color("#fbcfe8")
-			"special_asset": base_col = Color("#fde68a") if t["is_flagship"] else Color("#cffafe")
+			"start": base_col = Color("#c9e4d5")
+			"island": base_col = Color("#edd1b5")
+			"welfare_receive": base_col = Color("#e9cddb")
+			"space": base_col = Color("#cadbec")
+			"key": base_col = Color("#eedca8")
+			"welfare_pay": base_col = Color("#edd4e1")
+			"special_asset": base_col = Color("#ebd4a0") if t["is_flagship"] else Color("#c8e2ea")
 
-		# Tactile raised 3D tile slab
+		# Tactile matte ceramic 3D tile slab
 		var slab := MeshInstance3D.new()
 		var slab_mesh := BoxMesh.new()
 		slab_mesh.size = Vector3(w, 0.16, d)
 		slab.mesh = slab_mesh
-		slab.material_override = _make_mat(base_col, 0.5, 0.02)
+		slab.material_override = _make_mat(base_col, 0.72, 0.0)
 		slab.position = Vector3(0.0, 0.08, 0.0)
 		root.add_child(slab)
 
@@ -298,11 +298,11 @@ func _build_40_tiles() -> void:
 		if t["type"] == "city":
 			ribbon_col = BoardData.COLOR_GROUPS[t["group"]]["color"]
 		elif t["type"] == "special_asset":
-			ribbon_col = Color("#dc2626") if t["is_flagship"] else Color("#0284c7")
+			ribbon_col = Color("#c8544b") if t["is_flagship"] else Color("#408aa8")
 		elif t["type"] == "key":
-			ribbon_col = Color("#ca8a04")
+			ribbon_col = Color("#c49a38")
 		elif t["type"] == "welfare_pay":
-			ribbon_col = Color("#db2777")
+			ribbon_col = Color("#c4608a")
 
 		if ribbon_col.a > 0.0:
 			var rib := MeshInstance3D.new()
@@ -439,11 +439,11 @@ func _add_palm_tree_prop(parent: Node3D, pos: Vector3) -> void:
 	tm.bottom_radius = 0.08
 	tm.height = 0.65
 	trunk.mesh = tm
-	trunk.material_override = _make_mat(Color("#92400e"), 0.75)
+	trunk.material_override = _make_mat(Color("#7a5033"), 0.78)
 	trunk.position = Vector3(0, 0.32, 0)
 	trunk.rotation_degrees.z = -12.0
 	p.add_child(trunk)
-	var leaf_mat := _make_mat(Color("#16a34a"), 0.5)
+	var leaf_mat := _make_mat(Color("#4d8c61"), 0.62)
 	for ang in [0, 90, 180, 270]:
 		var leaf := MeshInstance3D.new()
 		var lm := BoxMesh.new()
@@ -474,14 +474,14 @@ func _add_rocket_prop(parent: Node3D, pos: Vector3) -> void:
 	nm.bottom_radius = 0.115
 	nm.height = 0.24
 	nose.mesh = nm
-	nose.material_override = _make_mat(Color("#dc2626"), 0.3, 0.2)
+	nose.material_override = _make_mat(Color("#c44b4b"), 0.42, 0.14)
 	nose.position = Vector3(0, 0.72, 0)
 	r.add_child(nose)
 	var win := MeshInstance3D.new()
 	var wm := SphereMesh.new()
 	wm.radius = 0.06
 	win.mesh = wm
-	win.material_override = _make_mat(Color("#38bdf8"), 0.15, 0.5, Color("#38bdf8"), 0.5)
+	win.material_override = _make_mat(Color("#5998b8"), 0.28, 0.3)
 	win.position = Vector3(0, 0.4, 0.11)
 	r.add_child(win)
 	parent.add_child(r)
@@ -504,7 +504,7 @@ func _add_namsan_tower_prop(parent: Node3D, pos: Vector3) -> void:
 	pm.bottom_radius = 0.11
 	pm.height = 0.16
 	pod.mesh = pm
-	pod.material_override = _make_mat(Color("#f59e0b"), 0.25, 0.65, Color("#facc15"), 0.5)
+	pod.material_override = _make_mat(Color("#c99840"), 0.38, 0.45)
 	pod.position = Vector3(0, 0.58, 0)
 	t.add_child(pod)
 	var ant := MeshInstance3D.new()
@@ -513,7 +513,7 @@ func _add_namsan_tower_prop(parent: Node3D, pos: Vector3) -> void:
 	am.bottom_radius = 0.02
 	am.height = 0.24
 	ant.mesh = am
-	ant.material_override = _make_mat(Color("#dc2626"), 0.3, 0.5)
+	ant.material_override = _make_mat(Color("#c44b4b"), 0.42, 0.3)
 	ant.position = Vector3(0, 0.78, 0)
 	t.add_child(ant)
 	parent.add_child(t)
@@ -666,43 +666,43 @@ func _add_animal_features(root: Node3D, cid: String, col: Color, dark_col: Color
 func _create_3d_building(kind: String) -> Node3D:
 	var b := Node3D.new()
 	if kind == "villa":
-		# Green pitched-roof toy cottage!
+		# Matte botanical sage-green pitched cottage
 		var walls := MeshInstance3D.new()
 		var wb := BoxMesh.new()
 		wb.size = Vector3(0.26, 0.24, 0.24)
 		walls.mesh = wb
-		walls.material_override = _make_mat(Color("#22c55e"), 0.38, 0.05)
+		walls.material_override = _make_mat(Color("#f7f4ec"), 0.65, 0.0)
 		walls.position = Vector3(0.0, 0.12, 0.0)
 		b.add_child(walls)
 		var roof := MeshInstance3D.new()
 		var rp := PrismMesh.new()
-		rp.size = Vector3(0.32, 0.18, 0.28)
+		rp.size = Vector3(0.33, 0.19, 0.29)
 		roof.mesh = rp
-		roof.material_override = _make_mat(Color("#15803d"), 0.35, 0.08)
+		roof.material_override = _make_mat(Color("#3d8f66"), 0.58, 0.04)
 		roof.position = Vector3(0.0, 0.32, 0.0)
 		b.add_child(roof)
 		var win := MeshInstance3D.new()
 		var winb := BoxMesh.new()
 		winb.size = Vector3(0.09, 0.09, 0.255)
 		win.mesh = winb
-		win.material_override = _make_mat(Color("#fef08a"), 0.2, 0.0, Color("#fde047"), 0.6)
+		win.material_override = _make_mat(Color("#f5dfa0"), 0.4, 0.0, Color("#f0cb75"), 0.35)
 		win.position = Vector3(0.0, 0.13, 0.0)
 		b.add_child(win)
 	elif kind == "building":
-		# Tall glossy blue skyscraper tower!
+		# Modern matte steel-blue architectural tower
 		var tower := MeshInstance3D.new()
 		var tb := BoxMesh.new()
 		tb.size = Vector3(0.26, 0.56, 0.26)
 		tower.mesh = tb
-		tower.material_override = _make_mat(Color("#2563eb"), 0.26, 0.2)
+		tower.material_override = _make_mat(Color("#416db5"), 0.5, 0.12)
 		tower.position = Vector3(0.0, 0.28, 0.0)
 		b.add_child(tower)
 		for row in [0.18, 0.34, 0.48]:
 			var wband := MeshInstance3D.new()
 			var wb := BoxMesh.new()
-			wb.size = Vector3(0.275, 0.06, 0.18)
+			wb.size = Vector3(0.275, 0.055, 0.18)
 			wband.mesh = wb
-			wband.material_override = _make_mat(Color("#fef08a"), 0.2, 0.0, Color("#fde047"), 0.5)
+			wband.material_override = _make_mat(Color("#f6e7bd"), 0.35, 0.0, Color("#f0d48a"), 0.3)
 			wband.position = Vector3(0.0, row, 0.0)
 			b.add_child(wband)
 		var spire := MeshInstance3D.new()
@@ -711,16 +711,16 @@ func _create_3d_building(kind: String) -> Node3D:
 		spm.bottom_radius = 0.03
 		spm.height = 0.18
 		spire.mesh = spm
-		spire.material_override = _make_mat(Color("#e2e8f0"), 0.2, 0.7)
+		spire.material_override = _make_mat(Color("#cbd5e1"), 0.35, 0.5)
 		spire.position = Vector3(0.0, 0.64, 0.0)
 		b.add_child(spire)
 	else:
-		# Majestic red grand hotel with golden crown!
+		# Boutique terracotta-crimson grand hotel with brushed brass crown
 		var main_b := MeshInstance3D.new()
 		var mb := BoxMesh.new()
 		mb.size = Vector3(0.38, 0.66, 0.3)
 		main_b.mesh = mb
-		main_b.material_override = _make_mat(Color("#dc2626"), 0.26, 0.18)
+		main_b.material_override = _make_mat(Color("#c94b4b"), 0.5, 0.1)
 		main_b.position = Vector3(0.0, 0.33, 0.0)
 		b.add_child(main_b)
 		var crown := MeshInstance3D.new()
@@ -730,14 +730,14 @@ func _create_3d_building(kind: String) -> Node3D:
 		cm.height = 0.16
 		cm.radial_segments = 6
 		crown.mesh = cm
-		crown.material_override = _make_mat(Color("#facc15"), 0.18, 0.75, Color("#f59e0b"), 0.85)
+		crown.material_override = _make_mat(Color("#deb65b"), 0.3, 0.6, Color("#d4a442"), 0.35)
 		crown.position = Vector3(0.0, 0.74, 0.0)
 		b.add_child(crown)
 		var door := MeshInstance3D.new()
 		var db := BoxMesh.new()
 		db.size = Vector3(0.14, 0.18, 0.315)
 		door.mesh = db
-		door.material_override = _make_mat(Color("#facc15"), 0.25, 0.6, Color("#fde047"), 0.4)
+		door.material_override = _make_mat(Color("#e6c56e"), 0.35, 0.45)
 		door.position = Vector3(0.0, 0.1, 0.0)
 		b.add_child(door)
 	return b

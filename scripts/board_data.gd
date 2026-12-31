@@ -18,14 +18,14 @@ const RING_OFFSET := 5.99
 const FIRST_EDGE_OFFSET := 4.56
 
 const COLOR_GROUPS := {
-	"g1": {"name": "제1구역 · 아시아", "color": Color("#16a34a"), "light": Color("#dcfce7"), "line": 0},
-	"g2": {"name": "제1구역 · 아시아·아프리카", "color": Color("#0d9488"), "light": Color("#ccfbf1"), "line": 0},
-	"g3": {"name": "제2구역 · 북유럽·그리스", "color": Color("#ea580c"), "light": Color("#ffedd5"), "line": 1},
-	"g4": {"name": "제2구역 · 유럽·캐나다", "color": Color("#db2777"), "light": Color("#fce7f3"), "line": 1},
-	"g5": {"name": "제3구역 · 남미·호주", "color": Color("#dc2626"), "light": Color("#fee2e2"), "line": 2},
-	"g6": {"name": "제3구역 · 휴양·이베리아", "color": Color("#7c3aed"), "light": Color("#ede9fe"), "line": 2},
-	"g7": {"name": "제4구역 · 세계 대도시", "color": Color("#2563eb"), "light": Color("#dbeafe"), "line": 3},
-	"g8": {"name": "제4구역 · 최고급 도시", "color": Color("#b45309"), "light": Color("#fef3c7"), "line": 3},
+	"g1": {"name": "제1구역 · 아시아", "color": Color("#4a9d73"), "light": Color("#e8f4ee"), "line": 0},
+	"g2": {"name": "제1구역 · 아시아·아프리카", "color": Color("#3c8f9c"), "light": Color("#e5f2f4"), "line": 0},
+	"g3": {"name": "제2구역 · 북유럽·그리스", "color": Color("#d97b4a"), "light": Color("#faeee7"), "line": 1},
+	"g4": {"name": "제2구역 · 유럽·캐나다", "color": Color("#c85d87"), "light": Color("#f8eaf0"), "line": 1},
+	"g5": {"name": "제3구역 · 남미·호주", "color": Color("#cf5454"), "light": Color("#f9eaea"), "line": 2},
+	"g6": {"name": "제3구역 · 휴양·이베리아", "color": Color("#7c68bd"), "light": Color("#efedf8"), "line": 2},
+	"g7": {"name": "제4구역 · 세계 대도시", "color": Color("#4470b8"), "light": Color("#eaf0f9"), "line": 3},
+	"g8": {"name": "제4구역 · 최고급 도시", "color": Color("#b38436"), "light": Color("#f6efe2"), "line": 3},
 }
 
 const LINE_BUILD_COSTS := {
@@ -36,19 +36,19 @@ const LINE_BUILD_COSTS := {
 }
 
 const CHARACTERS := [
-	{"id": "leo",  "name": "레오", "title": "용감한 사자", "emoji": "🦁", "color": Color("#dc2626"), "light": Color("#fee2e2"), "dark": Color("#991b1b")},
-	{"id": "ruby", "name": "루비", "title": "똑똑한 토끼", "emoji": "🐰", "color": Color("#2563eb"), "light": Color("#dbeafe"), "dark": Color("#1e40af")},
-	{"id": "popo", "name": "포포", "title": "느긋한 판다", "emoji": "🐼", "color": Color("#16a34a"), "light": Color("#dcfce7"), "dark": Color("#166534")},
-	{"id": "coco", "name": "코코", "title": "재빠른 여우", "emoji": "🦊", "color": Color("#d97706"), "light": Color("#fef3c7"), "dark": Color("#92400e")},
-	{"id": "dino", "name": "디노", "title": "씩씩한 공룡", "emoji": "🦖", "color": Color("#7c3aed"), "light": Color("#ede9fe"), "dark": Color("#5b21b6")},
-	{"id": "momo", "name": "모모", "title": "럭키 고양이", "emoji": "🐱", "color": Color("#db2777"), "light": Color("#fce7f3"), "dark": Color("#9d174d")},
+	{"id": "leo",  "name": "레오", "title": "용감한 사자", "emoji": "🦁", "color": Color("#d65757"), "light": Color("#faeded"), "dark": Color("#9c3838")},
+	{"id": "ruby", "name": "루비", "title": "똑똑한 토끼", "emoji": "🐰", "color": Color("#4675c4"), "light": Color("#ebf1fa"), "dark": Color("#2c4e8a")},
+	{"id": "popo", "name": "포포", "title": "느긋한 판다", "emoji": "🐼", "color": Color("#489c72"), "light": Color("#eaf5ef"), "dark": Color("#2c6b4b")},
+	{"id": "coco", "name": "코코", "title": "재빠른 여우", "emoji": "🦊", "color": Color("#d48a37"), "light": Color("#faf2e6"), "dark": Color("#965c1b")},
+	{"id": "dino", "name": "디노", "title": "씩씩한 공룡", "emoji": "🦖", "color": Color("#816bc2"), "light": Color("#f0edf9"), "dark": Color("#54438a")},
+	{"id": "momo", "name": "모모", "title": "럭키 고양이", "emoji": "🐱", "color": Color("#cc608e"), "light": Color("#f9ebf1"), "dark": Color("#8f3a5e")},
 ]
 
 const BANKNOTES := [
-	{"value": 50, "label": "50만", "color": Color("#ea580c"), "bg": Color("#ffedd5")},
-	{"value": 10, "label": "10만", "color": Color("#16a34a"), "bg": Color("#dcfce7")},
-	{"value": 5,  "label": "5만",  "color": Color("#2563eb"), "bg": Color("#dbeafe")},
-	{"value": 1,  "label": "1만",  "color": Color("#db2777"), "bg": Color("#fce7f3")},
+	{"value": 50, "label": "50만", "color": Color("#c96c38"), "bg": Color("#f8ece4")},
+	{"value": 10, "label": "10만", "color": Color("#3f8f66"), "bg": Color("#e7f3ec")},
+	{"value": 5,  "label": "5만",  "color": Color("#416db5"), "bg": Color("#e8eff8")},
+	{"value": 1,  "label": "1만",  "color": Color("#bd5882"), "bg": Color("#f6e8ee")},
 ]
 
 const GOLDEN_KEYS := [

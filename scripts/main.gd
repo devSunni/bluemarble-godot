@@ -58,32 +58,35 @@ func _ready() -> void:
 	hud.show_lobby(engine.has_saved_game())
 
 func _setup_lighting_and_sky() -> void:
+	# Calm Nordic studio lighting calibrated for gl_compatibility (rich depth, zero white blowout!)
 	var env := Environment.new()
-	var sky := Sky.new()
-	var smat := ProceduralSkyMaterial.new()
-	smat.sky_top_color = Color("#0284c7")
-	smat.sky_horizon_color = Color("#7dd3fc")
-	smat.ground_bottom_color = Color("#0369a1")
-	smat.ground_horizon_color = Color("#38bdf8")
-	sky.sky_material = smat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#2e3b42")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#e0f2fe")
-	env.ambient_light_energy = 0.42
+	env.ambient_light_color = Color("#dce5ea")
+	env.ambient_light_energy = 0.28
+	env.fog_enabled = false
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
+	# Warm soft studio key light with gentle diffused shadows
 	var sun := DirectionalLight3D.new()
-	sun.light_energy = 1.05
-	sun.light_color = Color("#fff7ed")
+	sun.light_energy = 0.56
+	sun.light_color = Color("#fff2e0")
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
+	sun.shadow_blur = 2.0
 	sun.rotation_degrees = Vector3(-52.0, 34.0, 0.0)
 	add_child(sun)
+
+	# Subtle cool rim/fill light for sculptural 3D depth on buildings & wooden frame
+	var fill := DirectionalLight3D.new()
+	fill.light_energy = 0.14
+	fill.light_color = Color("#c8dff2")
+	fill.shadow_enabled = false
+	fill.rotation_degrees = Vector3(-30.0, -140.0, 0.0)
+	add_child(fill)
 
 func _process(delta: float) -> void:
 	if _in_lobby and camera_rig != null:
@@ -350,13 +353,13 @@ func _handle_island_turn(p: Dictionary, sid: int) -> void:
 		_execute_dice_roll(true, sid, true)
 		return
 
-	var m := hud.open_modal("무인도 휴식 중", "🌴 %s님 탈출 선택 (남은 %d턴)" % [p["name"], int(p["island_turns"])], Color("#d97706"), "game", false)
+	var m := hud.open_modal("무인도 휴식 중", "🌴 %s님 탈출 선택 (남은 %d턴)" % [p["name"], int(p["island_turns"])], Color("#b88635"), "game", false)
 	m["body"].add_child(hud.make_info_box("주사위 두 개가 같은 숫자(더블)가 나오면 무료로 바로 탈출해서 이동해요!"))
 	if int(p["escape_cards"]) > 0:
-		hud.add_modal_button("🗝️ 탈출권 (%d장)" % int(p["escape_cards"]), Color("#d97706"), Color.WHITE, func(): hud.close_modal("card"))
+		hud.add_modal_button("탈출권 사용 (%d장)" % int(p["escape_cards"]), Color("#b88635"), Color.WHITE, func(): hud.close_modal("card"))
 	if int(p["cash"]) >= BoardData.ISLAND_BAIL:
-		hud.add_modal_button("🛥️ %d만 탈출" % BoardData.ISLAND_BAIL, Color("#15803d"), Color.WHITE, func(): hud.close_modal("pay"))
-	hud.add_modal_button("🎲 더블 도전!", Color("#0284c7"), Color.WHITE, func(): hud.close_modal("roll"))
+		hud.add_modal_button("%d만 원 탈출" % BoardData.ISLAND_BAIL, Color("#235d52"), Color.WHITE, func(): hud.close_modal("pay"))
+	hud.add_modal_button("더블 도전", Color("#2c3c4c"), Color.WHITE, func(): hud.close_modal("roll"))
 	var choice = await hud.modal_closed
 	if _is_stale(sid):
 		return
@@ -595,10 +598,10 @@ func _resolve_landing(p: Dictionary, tile_idx: int, extra_turn: bool, sid: int, 
 				if engine.is_player_ai(p):
 					waived = (toll >= 25 or int(p["cash"]) < toll + 30)
 				else:
-					var pm := hud.open_modal("오리지널 우대권", "🎫 %s 통행료 %d만 원!" % [tile["name"], toll], Color("#d97706"), "game", false)
+					var pm := hud.open_modal("오리지널 우대권", "%s 통행료 %d만 원" % [tile["name"], toll], Color("#b88635"), "game", false)
 					pm["body"].add_child(hud.make_info_box("주인: %s %s\n보유 우대권(%d장)을 사용하면 무료로 통과해요!" % [owner["emoji"], owner["name"], int(p["pass_cards"])]))
-					hud.add_modal_button("통행료 · %d만" % toll, Color("#e2e8f0"), Color("#334155"), func(): hud.close_modal(false))
-					hud.add_modal_button("🎫 우대권 사용!", Color("#d97706"), Color.WHITE, func(): hud.close_modal(true))
+					hud.add_modal_button("통행료 · %d만" % toll, Color("#f3f0e8"), Color("#1f2b36"), func(): hud.close_modal(false))
+					hud.add_modal_button("우대권 사용", Color("#b88635"), Color.WHITE, func(): hud.close_modal(true))
 					var ans = await hud.modal_closed
 					if _is_stale(sid):
 						return
@@ -660,12 +663,12 @@ func _handle_buy_or_upgrade(p: Dictionary, tile_idx: int, is_upgrade: bool, sid:
 			hud.show_toast("💵 현금이 부족해요! (%d만 원 필요)" % price)
 			await _wait_sec(0.55)
 			return
-		var accent := Color("#d97706") if tile["is_flagship"] else Color("#0284c7")
-		var m := hud.open_modal("📜 특수 씨앗증서", "%s %s (%s)" % [tile["icon"], tile["name"], tile["country"]], accent, "game", false)
+		var accent := Color("#b88635") if tile["is_flagship"] else Color("#3c7f99")
+		var m := hud.open_modal("특수 씨앗증서", "%s %s (%s)" % [tile["icon"], tile["name"], tile["country"]], accent, "game", false)
 		m["body"].add_child(hud.make_info_box("내 현금: %d만 → 구입 후 %d만 원\n씨앗증서 가격: %d만 원 · 고정 통행료: %d만 원" % [int(p["cash"]), int(p["cash"]) - price, price, int(tile["toll"])]))
-		m["body"].add_child(hud.make_info_box(tile["desc"], Color("#f8fafc")))
-		hud.add_modal_button("안 살래요", Color("#e2e8f0"), Color("#334155"), func(): hud.close_modal(false))
-		hud.add_modal_button("📜 구입 · %d만" % price, Color("#15803d"), Color.WHITE, func(): hud.close_modal(true))
+		m["body"].add_child(hud.make_info_box(tile["desc"], Color("#fcfaf6")))
+		hud.add_modal_button("안 살래요", Color("#f3f0e8"), Color("#1f2b36"), func(): hud.close_modal(false))
+		hud.add_modal_button("구입 · %d만" % price, Color("#235d52"), Color.WHITE, func(): hud.close_modal(true))
 		var buy = await hud.modal_closed
 		if _is_stale(sid):
 			return
@@ -700,10 +703,10 @@ func _handle_buy_or_upgrade(p: Dictionary, tile_idx: int, is_upgrade: bool, sid:
 
 	var m := hud.open_modal("%s · %s" % [grp["name"], "건물 추가" if is_upgrade else "씨앗증서 구입"], "%s (%s)" % [tile["name"], tile["country"]], grp["color"], "game", false)
 	var preview_lbl := Label.new()
-	preview_lbl.add_theme_font_size_override("font_size", 16)
-	preview_lbl.add_theme_color_override("font_color", Color("#065f46"))
+	preview_lbl.add_theme_font_size_override("font_size", 15)
+	preview_lbl.add_theme_color_override("font_color", Color("#1e4e44"))
 	var preview_box := PanelContainer.new()
-	preview_box.add_theme_stylebox_override("panel", hud._make_box(Color("#ecfdf5"), Color("#34d399"), 12, 2, 12, 8))
+	preview_box.add_theme_stylebox_override("panel", hud._make_box(Color("#eaf3ee"), Color("#bad6c7"), 14, 1, 14, 10, 0))
 	preview_box.add_child(preview_lbl)
 	m["body"].add_child(preview_box)
 
@@ -713,22 +716,22 @@ func _handle_buy_or_upgrade(p: Dictionary, tile_idx: int, is_upgrade: bool, sid:
 	opt_grid.add_theme_constant_override("v_separation", 8)
 	m["body"].add_child(opt_grid)
 
-	var names := ["📜 대지만 구입", "🟩 별장 건설", "🟦 빌딩 건설", "🟥 호텔 건설"]
+	var names := ["대지만 구입", "별장 건설", "빌딩 건설", "호텔 건설"]
 	var opt_btns: Array[Button] = []
 	var state_holder := {"lvl": selected_lvl}
 
-	hud.add_modal_button("안 지을래요", Color("#e2e8f0"), Color("#334155"), func(): hud.close_modal(-1))
-	var confirm_btn := hud.add_modal_button("확정", Color("#15803d"), Color.WHITE, func(): hud.close_modal(state_holder["lvl"]))
+	hud.add_modal_button("안 지을래요", Color("#f3f0e8"), Color("#1f2b36"), func(): hud.close_modal(-1))
+	var confirm_btn := hud.add_modal_button("확정", Color("#235d52"), Color.WHITE, func(): hud.close_modal(state_holder["lvl"]))
 
 	var refresh_selection := func():
 		var cur_l: int = int(state_holder["lvl"])
 		var c := engine.get_build_cost(tile_idx, cur_l)
-		preview_lbl.text = "💵 내 현금 %d만 → 구입 후 %d만 원" % [int(p["cash"]), int(p["cash"]) - c]
-		confirm_btn.text = ("🏨 호텔 · %d만" % c) if cur_l == 3 else ("확정 · %d만" % c)
+		preview_lbl.text = "보유 현금 %d만 → 구입 후 %d만 원" % [int(p["cash"]), int(p["cash"]) - c]
+		confirm_btn.text = ("호텔 완성 · %d만" % c) if cur_l == 3 else ("확정 · %d만" % c)
 		for b in opt_btns:
 			var bl: int = int(b.get_meta("lvl"))
 			var sel := (bl == cur_l)
-			hud._style_button(b, Color("#0f766e") if sel else Color.WHITE, Color.WHITE if sel else Color("#0f172a"), 15, 12)
+			hud._style_button(b, Color("#235d52") if sel else Color.WHITE, Color.WHITE if sel else Color("#1f2b36"), 15, 13, 12, 10, Color.TRANSPARENT if sel else Color(0.11, 0.15, 0.20, 0.12))
 
 	for l in range(min_lvl, max_lvl + 1):
 		var cost := engine.get_build_cost(tile_idx, l)
@@ -780,9 +783,9 @@ func _handle_golden_key(p: Dictionary, extra_turn: bool, sid: int) -> void:
 		if _is_stale(sid):
 			return
 	else:
-		var m := hud.open_modal("🔑 오리지널 황금열쇠", "%s %s" % [card["icon"], card["title"]], Color("#d97706"), "game", false)
-		m["body"].add_child(hud.make_info_box(card["desc"], Color("#fefce8"), Color("#f59e0b")))
-		hud.add_modal_button("확인!", Color("#d97706"), Color.WHITE, func(): hud.close_modal(true))
+		var m := hud.open_modal("오리지널 황금열쇠", "%s %s" % [card["icon"], card["title"]], Color("#b88635"), "game", false)
+		m["body"].add_child(hud.make_info_box(card["desc"], Color("#faf4e4"), Color("#e5cf97")))
+		hud.add_modal_button("확인", Color("#235d52"), Color.WHITE, func(): hud.close_modal(true))
 		await hud.modal_closed
 		if _is_stale(sid):
 			return
@@ -910,7 +913,7 @@ func _pay_money_with_check(p: Dictionary, amount: int, creditor_id: int, reason:
 		var owned := engine.get_player_owned_tiles(int(p["id"]))
 		if owned.is_empty():
 			break
-		var m := hud.open_modal("🏦 은행 긴급 매각 (반액 50%)", "%s %d만 원 필요 (부족 %d만)" % [reason, amount, amount - int(p["cash"])], Color("#dc2626"), "game", false)
+		var m := hud.open_modal("은행 긴급 매각 (반액 50%)", "%s %d만 원 필요 (부족 %d만)" % [reason, amount, amount - int(p["cash"])], Color("#b84b4b"), "game", false)
 		m["body"].add_child(hud.make_info_box("건물만 반값에 팔아 땅을 지키거나, 도시 증서 전체를 반값에 매각하세요!"))
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(0, 210)
@@ -925,19 +928,19 @@ func _pay_money_with_check(p: Dictionary, amount: int, creditor_id: int, reason:
 			rl.text = "%s (Lv.%d)" % [t["name"], int(engine.state["ownership"][idx]["level"])]
 			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			rl.add_theme_font_size_override("font_size", 15)
-			rl.add_theme_color_override("font_color", Color("#0f172a"))
+			rl.add_theme_color_override("font_color", Color("#1f2b36"))
 			row.add_child(rl)
 			var bval := engine.get_buildings_only_sell_value(idx)
 			if bval > 0:
 				var bb := Button.new()
 				bb.text = "건물 +%d만" % bval
-				hud._style_button(bb, Color("#d97706"), Color.WHITE, 13, 8)
+				hud._style_button(bb, Color("#b88635"), Color.WHITE, 13, 9, 10, 6)
 				bb.pressed.connect(func(): hud.close_modal(["b", idx]))
 				row.add_child(bb)
 			var fval := engine.get_tile_sell_value(idx)
 			var fb := Button.new()
 			fb.text = "증서 +%d만" % fval
-			hud._style_button(fb, Color("#dc2626"), Color.WHITE, 13, 8)
+			hud._style_button(fb, Color("#b84b4b"), Color.WHITE, 13, 9, 10, 6)
 			fb.pressed.connect(func(): hud.close_modal(["all", idx]))
 			row.add_child(fb)
 			sv.add_child(row)
@@ -1015,15 +1018,15 @@ func _show_victory_modal(sid: int) -> void:
 	fx_3d.spawn_confetti_burst(Vector3.ZERO, 90)
 	sound_fx.speak_korean("축하합니다! %s님이 부루마불 세계여행에서 우승했어요!" % wp["name"])
 
-	var m := hud.open_modal(str(win["reason_text"]), "🏆 %s %s 우승!" % [wp["emoji"], wp["name"]], Color("#d97706"), "game", false)
-	var medals := ["🥇", "🥈", "🥉", "4️⃣"]
+	var m := hud.open_modal(str(win["reason_text"]), "🏆 %s %s 우승!" % [wp["emoji"], wp["name"]], Color("#b88635"), "game", false)
+	var medals := ["1위", "2위", "3위", "4위"]
 	var ranks := engine.get_player_rankings()
 	for i in range(ranks.size()):
 		var r: Dictionary = ranks[i]
-		var txt := "%s %s %s — %s (증서 %d장 · 호텔 %d채)" % [medals[i], r["emoji"], r["name"], "파산" if r["bankrupt"] else ("총 %d만 원" % int(r["net_worth"])), int(r["tile_count"]), int(r["hotels"])]
-		m["body"].add_child(hud.make_info_box(txt, Color("#fef3c7") if i == 0 else Color.WHITE, Color("#f59e0b") if i == 0 else Color("#e7e5e4")))
-	hud.add_modal_button("🏠 로비로", Color("#e2e8f0"), Color("#334155"), func(): hud.close_modal("lobby"))
-	hud.add_modal_button("🔄 다시 하기!", Color("#0f766e"), Color.WHITE, func(): hud.close_modal("rematch"))
+		var txt := "%s  %s %s — %s (증서 %d장 · 호텔 %d채)" % [medals[i], r["emoji"], r["name"], "파산" if r["bankrupt"] else ("총 %d만 원" % int(r["net_worth"])), int(r["tile_count"]), int(r["hotels"])]
+		m["body"].add_child(hud.make_info_box(txt, Color("#faf4e4") if i == 0 else Color("#f3f0e8"), Color("#e5cf97") if i == 0 else Color(0.11, 0.15, 0.20, 0.10)))
+	hud.add_modal_button("로비로", Color("#f3f0e8"), Color("#1f2b36"), func(): hud.close_modal("lobby"))
+	hud.add_modal_button("다시 하기", Color("#235d52"), Color.WHITE, func(): hud.close_modal("rematch"))
 	var act = await hud.modal_closed
 	if _is_stale(sid):
 		return
@@ -1064,27 +1067,27 @@ func _open_tile_inspector(tile_idx: int) -> void:
 			return
 		var tolls: Array = tile["tolls"]
 		var b: Dictionary = tile["build"]
-		var txt := "주인: %s   |   땅값: %d만 원\n\n📜 대지 통행료: %d만 원\n🟩 별장 (+%d만): %d만 원\n🟦 빌딩 (+%d만): %d만 원\n🟥 호텔 (+%d만): %d만 원" % [
+		var txt := "주인: %s   |   땅값: %d만 원\n\n· 대지 통행료: %d만 원\n· 별장 (+%d만): %d만 원\n· 빌딩 (+%d만): %d만 원\n· 호텔 (+%d만): %d만 원" % [
 			owner_str, int(tile["price"]),
 			int(tolls[0]), int(b["villa"]), int(tolls[1]),
 			int(b["building"]), int(tolls[2]), int(b["hotel"]), int(tolls[3])
 		]
 		m["body"].add_child(hud.make_info_box(txt))
-		m["body"].add_child(hud.make_info_box(tile["desc"], Color("#f8fafc")))
-		hud.add_modal_button("닫기", Color("#0284c7"), Color.WHITE, func(): hud.close_modal(null))
+		m["body"].add_child(hud.make_info_box(tile["desc"], Color("#fcfaf6")))
+		hud.add_modal_button("닫기", Color("#2c3c4c"), Color.WHITE, func(): hud.close_modal(null))
 	elif tile["type"] == "special_asset":
-		var accent := Color("#d97706") if tile["is_flagship"] else Color("#0284c7")
-		var m := hud.open_modal("📜 특수 씨앗증서", "%s %s" % [tile["icon"], tile["name"]], accent, "info", true)
+		var accent := Color("#b88635") if tile["is_flagship"] else Color("#3c7f99")
+		var m := hud.open_modal("특수 씨앗증서", "%s %s" % [tile["icon"], tile["name"]], accent, "info", true)
 		if m.is_empty():
 			return
 		m["body"].add_child(hud.make_info_box("주인: %s\n구입가: %d만 원 · 통행료: %d만 원\n\n%s" % [owner_str, int(tile["price"]), int(tile["toll"]), tile["desc"]]))
-		hud.add_modal_button("닫기", Color("#0284c7"), Color.WHITE, func(): hud.close_modal(null))
+		hud.add_modal_button("닫기", Color("#2c3c4c"), Color.WHITE, func(): hud.close_modal(null))
 	else:
-		var m := hud.open_modal("특수 칸 안내", "%s %s" % [tile["icon"], tile["name"]], Color("#0f766e"), "info", true)
+		var m := hud.open_modal("특수 칸 안내", "%s %s" % [tile["icon"], tile["name"]], Color("#235d52"), "info", true)
 		if m.is_empty():
 			return
 		m["body"].add_child(hud.make_info_box(tile["desc"]))
-		hud.add_modal_button("알겠어요!", Color("#0284c7"), Color.WHITE, func(): hud.close_modal(null))
+		hud.add_modal_button("확인", Color("#2c3c4c"), Color.WHITE, func(): hud.close_modal(null))
 
 func _on_wallet_requested(player_id: int) -> void:
 	if busy or hud.modal_kind == "game":
@@ -1105,30 +1108,30 @@ func _on_wallet_requested(player_id: int) -> void:
 	for n in notes:
 		note_parts.append("💵 %s ×%d" % [n["label"], int(n["count"])])
 	var note_txt := "보유 현금 0원" if note_parts.is_empty() else "  ".join(note_parts)
-	m["body"].add_child(hud.make_info_box(note_txt, Color("#fefce8"), Color("#f59e0b")))
+	m["body"].add_child(hud.make_info_box(note_txt, Color("#faf4e4"), Color("#e5cf97")))
 
 	# Owned deeds list
 	if owned.is_empty():
-		m["body"].add_child(hud.make_info_box("아직 보유한 씨앗증서가 없어요!", Color("#f8fafc")))
+		m["body"].add_child(hud.make_info_box("아직 보유한 씨앗증서가 없어요.", Color("#fcfaf6")))
 	else:
 		var lines: PackedStringArray = []
-		var lvl_icons := ["📜", "🟩", "🟦", "🟥"]
+		var lvl_icons := ["대지", "별장", "빌딩", "호텔"]
 		for idx in owned:
 			var t: Dictionary = BoardData.get_tiles()[idx]
 			var lv: int = int(engine.state["ownership"][idx]["level"])
-			lines.append("%s %s — 통행료 %d만 원" % [lvl_icons[lv], t["name"], engine.get_tile_toll(idx)])
-		m["body"].add_child(hud.make_info_box("📜 보유 씨앗증서 (%d장)\n" % owned.size() + "\n".join(lines)))
+			lines.append("[%s] %s — 통행료 %d만 원" % [lvl_icons[lv], t["name"], engine.get_tile_toll(idx)])
+		m["body"].add_child(hud.make_info_box("보유 씨앗증서 (%d장)\n" % owned.size() + "\n".join(lines)))
 
-	hud.add_modal_button("닫기", Color("#0284c7"), Color.WHITE, func(): hud.close_modal(null))
+	hud.add_modal_button("닫기", Color("#2c3c4c"), Color.WHITE, func(): hud.close_modal(null))
 
 func _open_rules_modal() -> void:
 	if not _in_lobby and (busy or hud.modal_kind == "game"):
 		return
 	sound_fx.play_sfx("click")
-	var m := hud.open_modal("씨앗사 정통 오리지널 부루마불", "📖 정통 3D 부루마불 규칙", Color("#0f766e"), "info", true)
+	var m := hud.open_modal("씨앗사 정통 오리지널 부루마불", "정통 3D 부루마불 규칙", Color("#235d52"), "info", true)
 	if m.is_empty():
 		return
-	m["body"].add_child(hud.make_info_box("🎲 1. 3D 물리 주사위 & 더블\n두 주사위가 같은 숫자면 한 번 더! 3연속 더블은 무인도로 직행합니다."))
-	m["body"].add_child(hud.make_info_box("🏗️ 2. 3D 별장 · 빌딩 · 호텔\n첫 바퀴는 빌딩까지, 한 바퀴 돌거나 내 땅에 다시 도착하면 빨간 왕관 호텔까지 건설해요!"))
-	m["body"].add_child(hud.make_info_box("🔑 3. 정통 황금열쇠 24장 & 은행 반액 매각\n우대권·무인도 탈출권·반액 대매출·정기종합소득세·제주/부산/서울 관광여행 완비! 현금이 부족하면 건물만 반값에 팔거나 증서를 반액 매각할 수 있어요."))
-	hud.add_modal_button("세계여행 출발!", Color("#0f766e"), Color.WHITE, func(): hud.close_modal(null))
+	m["body"].add_child(hud.make_info_box("1. 3D 물리 주사위 & 더블\n두 주사위가 같은 숫자면 한 번 더 굴려요. 3연속 더블은 무인도로 이동합니다."))
+	m["body"].add_child(hud.make_info_box("2. 3D 별장 · 빌딩 · 호텔\n첫 바퀴는 빌딩까지, 한 바퀴 돌거나 내 땅에 다시 도착하면 호텔까지 건설할 수 있어요."))
+	m["body"].add_child(hud.make_info_box("3. 정통 황금열쇠 24장 & 은행 반액 매각\n우대권·무인도 탈출권·반액 대매출·정기종합소득세·제주/부산/서울 관광여행 완비! 현금이 부족하면 건물만 반값에 팔거나 증서를 반액 매각할 수 있어요."))
+	hud.add_modal_button("확인", Color("#235d52"), Color.WHITE, func(): hud.close_modal(null))
