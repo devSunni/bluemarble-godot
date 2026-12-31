@@ -56,7 +56,9 @@ var _mode_btns: Array[Button] = []
 
 var _round_label: Label = null
 var _turn_banner_panel: PanelContainer = null
+var _turn_banner_icon: TextureRect = null
 var _turn_banner_label: Label = null
+var _avatar_cache: Dictionary = {}
 var _cam_btn: Button = null
 var _speed_btn: Button = null
 var _sfx_btn: Button = null
@@ -74,10 +76,10 @@ var _toast_label: Label = null
 var _lobby_player_count := 4
 var _lobby_mode := "classic"
 var _lobby_slots: Array[Dictionary] = [
-	{"name": "레오", "char_id": "leo", "type": "human"},
-	{"name": "루비", "char_id": "ruby", "type": "ai_normal"},
-	{"name": "포포", "char_id": "popo", "type": "ai_easy"},
-	{"name": "코코", "char_id": "coco", "type": "ai_normal"},
+	{"name": "모찌", "char_id": "mochi", "type": "human"},
+	{"name": "하치", "char_id": "hachi", "type": "ai_normal"},
+	{"name": "우사", "char_id": "usa", "type": "ai_easy"},
+	{"name": "몽이", "char_id": "mong", "type": "ai_normal"},
 ]
 
 var modal_kind := "" # "" | "info" | "game"
@@ -85,6 +87,18 @@ var _modal_closable := false
 var _splash_seq := 0
 var _toast_seq := 0
 var _is_portrait := false
+
+func _get_avatar_tex(char_id: String) -> Texture2D:
+	var ch := BoardData.get_character(char_id)
+	var cid := str(ch["id"])
+	if _avatar_cache.has(cid):
+		return _avatar_cache[cid]
+	var path := str(ch.get("avatar", ""))
+	if not path.is_empty() and ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_avatar_cache[cid] = tex
+		return tex
+	return null
 
 func _ready() -> void:
 	layer = 10
@@ -386,9 +400,15 @@ func _refresh_lobby() -> void:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 8)
 		var av := Button.new()
-		av.text = "%s" % ch["emoji"]
-		av.custom_minimum_size = Vector2(46, 40)
-		_style_button(av, ccol, Color.WHITE, 20, 12, 8, 4)
+		var av_tex := _get_avatar_tex(str(ch["id"]))
+		if av_tex != null:
+			av.icon = av_tex
+			av.expand_icon = true
+			av.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			av.text = "%s" % ch["emoji"]
+		av.custom_minimum_size = Vector2(48, 48)
+		_style_button(av, Color.WHITE, COL_INK, 18, 24, 2, 2, Color(ccol.r, ccol.g, ccol.b, 0.45))
 		av.pressed.connect(func():
 			var cur_idx := 0
 			for ci in range(BoardData.CHARACTERS.size()):
@@ -484,12 +504,20 @@ func _build_game_hud() -> void:
 	top_h.add_child(sp1)
 
 	_turn_banner_panel = PanelContainer.new()
-	_turn_banner_panel.add_theme_stylebox_override("panel", _make_box(COL_GLASS, COL_PRIMARY, 999, 2, 20, 6, 6))
+	_turn_banner_panel.add_theme_stylebox_override("panel", _make_box(COL_GLASS, COL_PRIMARY, 999, 2, 16, 5, 6))
+	var tb_h := HBoxContainer.new()
+	tb_h.add_theme_constant_override("separation", 8)
+	_turn_banner_panel.add_child(tb_h)
+	_turn_banner_icon = TextureRect.new()
+	_turn_banner_icon.custom_minimum_size = Vector2(28, 28)
+	_turn_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_turn_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tb_h.add_child(_turn_banner_icon)
 	_turn_banner_label = Label.new()
-	_turn_banner_label.text = "🦁 레오의 차례"
+	_turn_banner_label.text = "모찌의 차례"
 	_turn_banner_label.add_theme_font_size_override("font_size", 17)
 	_turn_banner_label.add_theme_color_override("font_color", COL_INK)
-	_turn_banner_panel.add_child(_turn_banner_label)
+	tb_h.add_child(_turn_banner_label)
 	top_h.add_child(_turn_banner_panel)
 
 	var sp2 := Control.new()
@@ -624,13 +652,15 @@ func sync_hud(engine: GameEngine, busy: bool, speed_mult: float, sfx_on: bool, t
 		_round_label.text = "%d턴" % int(s["round"])
 
 	var pcol := Color.html(str(p["color_hex"]))
-	_turn_banner_panel.add_theme_stylebox_override("panel", _make_box(COL_GLASS, pcol, 999, 2, 20, 6, 6))
+	_turn_banner_panel.add_theme_stylebox_override("panel", _make_box(COL_GLASS, pcol, 999, 2, 16, 5, 6))
+	if _turn_banner_icon != null:
+		_turn_banner_icon.texture = _get_avatar_tex(str(p["char_id"]))
 	if str(s["phase"]) == "space_select":
-		_turn_banner_label.text = "%s %s · 우주여행 목적지 터치" % [p["emoji"], p["name"]]
+		_turn_banner_label.text = "%s · 우주여행 목적지 터치" % p["name"]
 	elif int(p["double_streak"]) > 0:
-		_turn_banner_label.text = "%s %s의 차례 · 더블 ×%d" % [p["emoji"], p["name"], int(p["double_streak"])]
+		_turn_banner_label.text = "%s의 차례 · 더블 ×%d" % [p["name"], int(p["double_streak"])]
 	else:
-		_turn_banner_label.text = "%s %s의 차례" % [p["emoji"], p["name"]]
+		_turn_banner_label.text = "%s의 차례" % p["name"]
 
 	_cam_btn.text = cam_label
 	_speed_btn.text = "%dx" % int(speed_mult)
@@ -685,29 +715,39 @@ func sync_hud(engine: GameEngine, busy: bool, speed_mult: float, sfx_on: bool, t
 		var border := col if active else COL_BORDER
 		var bw := 2 if active else 1
 
+		var av_tex := _get_avatar_tex(str(pl["char_id"]))
+
 		# Landscape right card
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "%s%s %s%s   %s\n총자산 %d만 · 증서 %d%s" % [dot, pl["emoji"], pl["name"], tag, cash_str, nw, deeds, extras]
+		if av_tex != null:
+			btn.icon = av_tex
+			btn.expand_icon = true
+		btn.text = " %s%s%s   %s\n 총자산 %d만 · 증서 %d%s" % [dot, pl["name"], tag, cash_str, nw, deeds, extras]
+		btn.custom_minimum_size = Vector2(0, 56)
 		btn.add_theme_font_size_override("font_size", 14)
 		btn.add_theme_color_override("font_color", COL_INK if not bool(pl["bankrupt"]) else COL_INK_MUTED)
 		btn.add_theme_color_override("font_hover_color", COL_INK)
-		btn.add_theme_stylebox_override("normal", _make_box(bg, border, 15, bw, 13, 8, 6 if active else 3))
-		btn.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.03), col, 15, 2, 13, 8, 6))
-		btn.add_theme_stylebox_override("pressed", _make_box(bg.darkened(0.04), col, 15, 2, 13, 8, 2))
+		btn.add_theme_stylebox_override("normal", _make_box(bg, border, 15, bw, 10, 7, 6 if active else 3))
+		btn.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.03), col, 15, 2, 10, 7, 6))
+		btn.add_theme_stylebox_override("pressed", _make_box(bg.darkened(0.04), col, 15, 2, 10, 7, 2))
 		btn.pressed.connect(func(): wallet_requested.emit(pid))
 		_players_box.add_child(btn)
 
 		# Portrait compact top pill
 		var pbtn := Button.new()
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pbtn.text = "%s%s %s\n%s · 증서%d" % [dot, pl["emoji"], pl["name"], cash_str, deeds]
+		if av_tex != null:
+			pbtn.icon = av_tex
+			pbtn.expand_icon = true
+		pbtn.text = "%s%s\n%s·%d" % [dot, pl["name"], cash_str, deeds]
+		pbtn.custom_minimum_size = Vector2(0, 46)
 		pbtn.add_theme_font_size_override("font_size", 12)
 		pbtn.add_theme_color_override("font_color", COL_INK if not bool(pl["bankrupt"]) else COL_INK_MUTED)
 		pbtn.add_theme_color_override("font_hover_color", COL_INK)
-		pbtn.add_theme_stylebox_override("normal", _make_box(bg, border, 13, bw, 7, 6, 5 if active else 2))
-		pbtn.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.03), col, 13, 2, 7, 6, 5))
-		pbtn.add_theme_stylebox_override("pressed", _make_box(bg.darkened(0.04), col, 13, 2, 7, 6, 2))
+		pbtn.add_theme_stylebox_override("normal", _make_box(bg, border, 13, bw, 6, 5, 5 if active else 2))
+		pbtn.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.03), col, 13, 2, 6, 5, 5))
+		pbtn.add_theme_stylebox_override("pressed", _make_box(bg.darkened(0.04), col, 13, 2, 6, 5, 2))
 		pbtn.pressed.connect(func(): wallet_requested.emit(pid))
 		_portrait_players_row.add_child(pbtn)
 

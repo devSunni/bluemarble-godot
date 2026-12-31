@@ -36,12 +36,12 @@ const LINE_BUILD_COSTS := {
 }
 
 const CHARACTERS := [
-	{"id": "leo",  "name": "레오", "title": "용감한 사자", "emoji": "🦁", "color": Color("#d65757"), "light": Color("#faeded"), "dark": Color("#9c3838")},
-	{"id": "ruby", "name": "루비", "title": "똑똑한 토끼", "emoji": "🐰", "color": Color("#4675c4"), "light": Color("#ebf1fa"), "dark": Color("#2c4e8a")},
-	{"id": "popo", "name": "포포", "title": "느긋한 판다", "emoji": "🐼", "color": Color("#489c72"), "light": Color("#eaf5ef"), "dark": Color("#2c6b4b")},
-	{"id": "coco", "name": "코코", "title": "재빠른 여우", "emoji": "🦊", "color": Color("#d48a37"), "light": Color("#faf2e6"), "dark": Color("#965c1b")},
-	{"id": "dino", "name": "디노", "title": "씩씩한 공룡", "emoji": "🦖", "color": Color("#816bc2"), "light": Color("#f0edf9"), "dark": Color("#54438a")},
-	{"id": "momo", "name": "모모", "title": "럭키 고양이", "emoji": "🐱", "color": Color("#cc608e"), "light": Color("#f9ebf1"), "dark": Color("#8f3a5e")},
+	{"id": "mochi", "name": "모찌", "title": "말랑 찹쌀떡 곰", "emoji": "🐻", "color": Color("#df7390"), "light": Color("#fcebf0"), "dark": Color("#a64662"), "avatar": "res://assets/textures/avatars/avatar_mochi.png", "model": "res://assets/models/char_mochi.glb"},
+	{"id": "hachi", "name": "하치", "title": "하늘 가르마 고양이", "emoji": "🐱", "color": Color("#4d86c4"), "light": Color("#e9f2fc"), "dark": Color("#2e5c94"), "avatar": "res://assets/textures/avatars/avatar_hachi.png", "model": "res://assets/models/char_hachi.glb"},
+	{"id": "usa",   "name": "우사", "title": "버터크림 토끼", "emoji": "🐰", "color": Color("#d99d36"), "light": Color("#fdf5dc"), "dark": Color("#9c6c1a"), "avatar": "res://assets/textures/avatars/avatar_usa.png", "model": "res://assets/models/char_usa.glb"},
+	{"id": "mong",  "name": "몽이", "title": "복슬 라벤더 다람쥐", "emoji": "🐿️", "color": Color("#836bc2"), "light": Color("#f1ecfa"), "dark": Color("#55408f"), "avatar": "res://assets/textures/avatars/avatar_mong.png", "model": "res://assets/models/char_mong.glb"},
+	{"id": "bam",   "name": "밤톨", "title": "밤빵 햄스터", "emoji": "🌰", "color": Color("#44966e"), "light": Color("#e7f5ee"), "dark": Color("#286949"), "avatar": "res://assets/textures/avatars/avatar_bam.png", "model": "res://assets/models/char_bam.glb"},
+	{"id": "latte", "name": "라떼", "title": "밀크티 수달", "emoji": "🦦", "color": Color("#cf6353"), "light": Color("#fbece8"), "dark": Color("#943d31"), "avatar": "res://assets/textures/avatars/avatar_latte.png", "model": "res://assets/models/char_latte.glb"},
 ]
 
 const BANKNOTES := [
@@ -225,7 +225,16 @@ static func get_tiles() -> Array[Dictionary]:
 	return _cached_tiles
 
 static func get_character(char_id: String) -> Dictionary:
+	const LEGACY_MAP := {
+		"leo": "mochi",
+		"ruby": "hachi",
+		"popo": "usa",
+		"coco": "mong",
+		"dino": "bam",
+		"momo": "latte",
+	}
+	var resolved: String = str(LEGACY_MAP.get(char_id, char_id))
 	for c in CHARACTERS:
-		if c["id"] == char_id:
+		if c["id"] == resolved:
 			return c
 	return CHARACTERS[0]

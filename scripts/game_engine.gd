@@ -18,10 +18,10 @@ func create_game(config: Dictionary = {}) -> Dictionary:
 	var raw_players: Array = config.get("players", [])
 	if raw_players.size() < 2:
 		raw_players = [
-			{"name": "레오", "char_id": "leo", "type": "human"},
-			{"name": "루비", "char_id": "ruby", "type": "ai_normal"},
-			{"name": "포포", "char_id": "popo", "type": "ai_easy"},
-			{"name": "코코", "char_id": "coco", "type": "ai_normal"},
+			{"name": "모찌", "char_id": "mochi", "type": "human"},
+			{"name": "하치", "char_id": "hachi", "type": "ai_normal"},
+			{"name": "우사", "char_id": "usa", "type": "ai_easy"},
+			{"name": "몽이", "char_id": "mong", "type": "ai_normal"},
 		]
 
 	var players: Array = []

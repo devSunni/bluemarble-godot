@@ -5,7 +5,7 @@ var font_jua: Font = null
 var _scn_villa: PackedScene = null
 var _scn_tower: PackedScene = null
 var _scn_hotel: PackedScene = null
-var _scn_pawn: PackedScene = null
+var _char_scenes: Dictionary = {}
 var _scn_palm: PackedScene = null
 var _scn_rocket: PackedScene = null
 var _scn_namsan: PackedScene = null
@@ -35,7 +35,8 @@ func _ready() -> void:
 	_scn_villa = _load_scene("res://assets/models/building_villa.glb")
 	_scn_tower = _load_scene("res://assets/models/building_tower.glb")
 	_scn_hotel = _load_scene("res://assets/models/building_hotel.glb")
-	_scn_pawn = _load_scene("res://assets/models/pawn_base.glb")
+	for ch in BoardData.CHARACTERS:
+		_char_scenes[str(ch["id"])] = _load_scene(str(ch["model"]))
 	_scn_palm = _load_scene("res://assets/models/prop_palm.glb")
 	_scn_rocket = _load_scene("res://assets/models/prop_rocket.glb")
 	_scn_namsan = _load_scene("res://assets/models/prop_namsan.glb")
@@ -65,7 +66,8 @@ func _process(delta: float) -> void:
 	# Calm, subtle active crown bob (zero dizzy spinning)
 	for crown in pawn_crowns:
 		if crown.visible:
-			crown.position.y = 1.24 + 0.03 * sin(_pulse_time * 2.2)
+			var base_y: float = float(crown.get_meta("base_y", 1.24))
+			crown.position.y = base_y + 0.03 * sin(_pulse_time * 2.2)
 
 func _make_mat(col: Color, roughness: float = 0.45, metallic: float = 0.05, emission: Color = Color.BLACK, emission_energy: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -449,47 +451,33 @@ func setup_pawns(players: Array) -> void:
 	for p in players:
 		var root := Node3D.new()
 		root.name = "Pawn_%d" % int(p["id"])
-		var col := Color.html(str(p["color_hex"]))
-		var dark_col := Color.html(str(p["dark_hex"]))
-		var cid := str(p["char_id"])
+		var ch := BoardData.get_character(str(p["char_id"]))
+		var cid := str(ch["id"])
 
-		# Sculpted lathe-turned ceramic/wood board-game figurine body!
-		var body_mat := _make_mat(col, 0.24, 0.06)
-		if _scn_pawn != null:
-			var pbase := _scn_pawn.instantiate()
-			_override_first_surface(pbase, body_mat)
-			root.add_child(pbase)
+		# Sculpted Chiikawa-style 3D mochi figurine!
+		var scn: PackedScene = _char_scenes.get(cid, null)
+		if scn != null:
+			var fig := scn.instantiate()
+			fig.scale = Vector3.ONE * 1.24
+			root.add_child(fig)
 		else:
 			var body := MeshInstance3D.new()
-			var body_m := CapsuleMesh.new()
-			body_m.radius = 0.18
-			body_m.height = 0.54
+			var body_m := SphereMesh.new()
+			body_m.radius = 0.28
 			body.mesh = body_m
-			body.material_override = body_mat
-			body.position = Vector3(0.0, 0.36, 0.0)
+			body.material_override = _make_mat(Color.html(str(p["color_hex"])), 0.45, 0.02)
+			body.position = Vector3(0.0, 0.30, 0.0)
 			root.add_child(body)
 
-		# Smooth glossy ceramic sculpted head
-		var head := MeshInstance3D.new()
-		var head_m := SphereMesh.new()
-		head_m.radius = 0.205
-		head_m.radial_segments = 24
-		head_m.rings = 16
-		head.mesh = head_m
-		var head_col := Color("#f8f6f0") if cid == "popo" else col.lightened(0.22)
-		head.material_override = _make_mat(head_col, 0.26, 0.03)
-		head.position = Vector3(0.0, 0.78, 0.0)
-		root.add_child(head)
-
-		_add_animal_features(root, cid, col, dark_col)
-
-		# Brushed-brass active player halo/crown above active pawn
+		# Brushed-brass active player halo above ears
 		var crown := Node3D.new()
-		crown.position = Vector3(0.0, 1.24, 0.0)
+		var crown_y := 1.56 if cid == "usa" else 1.26
+		crown.set_meta("base_y", crown_y)
+		crown.position = Vector3(0.0, crown_y, 0.0)
 		var c_mesh := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.10
-		torus.outer_radius = 0.145
+		torus.inner_radius = 0.11
+		torus.outer_radius = 0.155
 		c_mesh.mesh = torus
 		c_mesh.material_override = _make_mat(Color("#e8c45e"), 0.22, 0.82, Color("#d9a93c"), 0.55)
 		crown.add_child(c_mesh)
@@ -499,87 +487,6 @@ func setup_pawns(players: Array) -> void:
 
 		add_child(root)
 		pawn_nodes.append(root)
-
-func _override_first_surface(node: Node, mat: Material) -> void:
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
-			mi.set_surface_override_material(0, mat)
-	for child in node.get_children():
-		_override_first_surface(child, mat)
-
-func _add_animal_features(root: Node3D, cid: String, col: Color, dark_col: Color) -> void:
-	var eye_mat := _make_mat(Color("#19232e"), 0.12, 0.15)
-	var cheek_mat := _make_mat(Color("#e88c9a"), 0.45, 0.0)
-	var nose_mat := _make_mat(Color("#c98834") if cid == "leo" else Color("#24303e"), 0.28, 0.05)
-	for sx in [-0.072, 0.072]:
-		var eye := MeshInstance3D.new()
-		var em := SphereMesh.new()
-		em.radius = 0.030
-		eye.mesh = em
-		eye.material_override = eye_mat
-		eye.position = Vector3(sx, 0.81, 0.182)
-		root.add_child(eye)
-		var cheek := MeshInstance3D.new()
-		var chm := SphereMesh.new()
-		chm.radius = 0.026
-		cheek.mesh = chm
-		cheek.material_override = cheek_mat
-		cheek.position = Vector3(sx * 1.45, 0.75, 0.162)
-		root.add_child(cheek)
-	var nose := MeshInstance3D.new()
-	var nm := SphereMesh.new()
-	nm.radius = 0.025
-	nose.mesh = nm
-	nose.material_override = nose_mat
-	nose.position = Vector3(0.0, 0.77, 0.20)
-	root.add_child(nose)
-
-	var ear_mat := _make_mat(Color("#24303e") if cid == "popo" else dark_col, 0.30, 0.04)
-	if cid == "ruby":
-		for sx in [-0.085, 0.085]:
-			var ear := MeshInstance3D.new()
-			var em := CapsuleMesh.new()
-			em.radius = 0.05
-			em.height = 0.29
-			ear.mesh = em
-			ear.material_override = _make_mat(col.lightened(0.32), 0.28, 0.02)
-			ear.position = Vector3(sx, 1.03, 0.0)
-			ear.rotation_degrees.z = -10.0 if sx > 0 else 10.0
-			root.add_child(ear)
-	elif cid == "leo":
-		var mane := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.175
-		tm.outer_radius = 0.26
-		mane.mesh = tm
-		mane.material_override = _make_mat(Color("#d4933a"), 0.42, 0.04)
-		mane.position = Vector3(0.0, 0.78, 0.0)
-		mane.rotation_degrees.x = 90.0
-		root.add_child(mane)
-	elif cid == "dino":
-		for i in range(3):
-			var sp := MeshInstance3D.new()
-			var sm := PrismMesh.new()
-			sm.size = Vector3(0.075, 0.13, 0.095)
-			sp.mesh = sm
-			sp.material_override = _make_mat(Color("#e6c456"), 0.34, 0.08)
-			sp.position = Vector3(0.0, 0.98 - i * 0.05, -0.05 - i * 0.08)
-			root.add_child(sp)
-	else:
-		for sx in [-0.135, 0.135]:
-			var ear := MeshInstance3D.new()
-			if cid == "coco" or cid == "momo":
-				var pm := PrismMesh.new()
-				pm.size = Vector3(0.11, 0.15, 0.095)
-				ear.mesh = pm
-			else:
-				var sm := SphereMesh.new()
-				sm.radius = 0.072
-				ear.mesh = sm
-			ear.material_override = ear_mat
-			ear.position = Vector3(sx, 0.95, 0.0)
-			root.add_child(ear)
 
 func _create_3d_building(kind: String) -> Node3D:
 	var scn: PackedScene = _scn_villa if kind == "villa" else (_scn_tower if kind == "building" else _scn_hotel)
