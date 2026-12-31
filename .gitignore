@@ -1,0 +1,9 @@
+.godot/
+*.tmp
+*.log
+build/
+export/
+*.apk
+*.aab
+*.exe
+*.pck

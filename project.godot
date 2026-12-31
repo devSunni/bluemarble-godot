@@ -1,0 +1,36 @@
+; Engine configuration file.
+; Generated for Blue Marble 3D (Godot 4)
+
+config_version=5
+
+[application]
+
+config/name="오리지널 부루마불 3D"
+config/description="씨앗사 정통 오리지널 부루마불 40칸 3D 미니어처 장난감 보드게임 (4인용 PC · Android)"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://icon.png"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=760
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[gui]
+
+theme/custom_font="res://assets/fonts/Jua-Regular.ttf"
+theme/default_font_multichannel_signed_distance_field=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2
+textures/vram_compression/import_etc2_astc=true
